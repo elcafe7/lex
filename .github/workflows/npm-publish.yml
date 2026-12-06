@@ -6,10 +6,13 @@
 # and `npm publish --dry-run`, and publishes nothing.
 #
 # A real publish (dry_run = false) needs ALL of:
-#   - the run is started from a v<VERSION> tag (not a branch),
+#   - the run is started from a v<VERSION> tag (not a branch) and the run's
+#     commit is exactly the commit that tag points to,
 #   - the tag, pyproject.toml and npm/lex-cli/package.json agree on <VERSION>,
-#   - the matching GitHub release already exists (the launcher downloads its
-#     assets on first run, see docs/NPM_PUBLISHING.md),
+#   - the matching GitHub release exists AND came from release.yml: it has
+#     SHA256SUMS, verification.json (clean scan), the tarball and its
+#     .intoto.jsonl attestation, which must verify (gh attestation verify),
+#   - the owner approves the run in the npm-publish environment,
 #   - npm "trusted publishing" is configured for @n8te_/lex-cli on npmjs.com
 #     (repo elcafe7/lex, workflow npm-publish.yml). That is OIDC: there is
 #     no npm token or secret in this repo, and without that setup the
@@ -38,11 +41,18 @@ jobs:
     name: Test and publish lex-cli
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    # Protected environment: the owner adds himself as required reviewer, so
+    # every run (dry or real) waits for his approval. Created and configured
+    # in repo settings, not by this file (see docs/NPM_PUBLISHING.md).
+    environment: npm-publish
     permissions:
       contents: read
       id-token: write  # npm trusted publishing (OIDC) and provenance
     env:
+      # Fail-closed: only the exact string 'false' publishes; anything else
+      # (true, empty, unexpected) is a dry run.
       DRY_RUN: ${{ inputs.dry_run }}
+      SHA: ${{ github.sha }}
       REF_TYPE: ${{ github.ref_type }}
       REF_NAME: ${{ github.ref_name }}
       GH_TOKEN: ${{ github.token }}
@@ -67,22 +77,47 @@ jobs:
           echo "pyproject.toml: ${py_version}; npm package.json: ${npm_version}"
           test -n "$py_version"
           test "$py_version" = "$npm_version"
-          if [ "$DRY_RUN" != "true" ]; then
+          if [ "$DRY_RUN" = "false" ]; then
             test "$REF_TYPE" = "tag" || { echo "::error::A real publish must run from a v<VERSION> tag."; exit 1; }
             test "$REF_NAME" = "v${npm_version}" || { echo "::error::Tag ${REF_NAME} does not match version ${npm_version}."; exit 1; }
-            gh release view "$REF_NAME" -R "$REPO" > /dev/null || { echo "::error::GitHub release ${REF_NAME} does not exist yet."; exit 1; }
+
+            # The run must be on the exact commit the tag points to
+            # (resolve annotated tags to their commit).
+            obj_type="$(gh api "repos/${REPO}/git/ref/tags/${REF_NAME}" --jq .object.type)"
+            obj_sha="$(gh api "repos/${REPO}/git/ref/tags/${REF_NAME}" --jq .object.sha)"
+            if [ "$obj_type" = "tag" ]; then
+              obj_sha="$(gh api "repos/${REPO}/git/tags/${obj_sha}" --jq .object.sha)"
+            fi
+            test "$obj_sha" = "$SHA" || { echo "::error::github.sha (${SHA}) is not the commit of tag ${REF_NAME} (${obj_sha})."; exit 1; }
+
+            # The release must come from the verified release workflow: it
+            # only publishes after the OSV/SBOM/Bandit/Gitleaks gate passes,
+            # and then attaches these files. Refuse a hand-made release.
+            prefix="lex-v${npm_version}"
+            gh release view "$REF_NAME" -R "$REPO" --json assets --jq '.assets[].name' > "$RUNNER_TEMP/assets.txt" \
+              || { echo "::error::GitHub release ${REF_NAME} does not exist yet."; exit 1; }
+            for f in SHA256SUMS verification.json "${prefix}.tar.gz" "${prefix}.intoto.jsonl"; do
+              grep -Fxq -- "$f" "$RUNNER_TEMP/assets.txt" || { echo "::error::Release ${REF_NAME} is missing gate asset ${f}; it was not made by the verified release workflow."; exit 1; }
+            done
+            mkdir -p "$RUNNER_TEMP/rel"
+            gh release download "$REF_NAME" -R "$REPO" -D "$RUNNER_TEMP/rel" \
+              -p SHA256SUMS -p verification.json -p "${prefix}.tar.gz" -p "${prefix}.intoto.jsonl"
+            jq -e '.result == "pass" and .known_vulnerabilities == 0' "$RUNNER_TEMP/rel/verification.json" > /dev/null \
+              || { echo "::error::verification.json does not show a clean scan."; exit 1; }
+            (cd "$RUNNER_TEMP/rel" && sha256sum -c --ignore-missing SHA256SUMS)
+            gh attestation verify "$RUNNER_TEMP/rel/${prefix}.tar.gz" -R "$REPO" --bundle "$RUNNER_TEMP/rel/${prefix}.intoto.jsonl"
           fi
 
       - name: Launcher tests
         working-directory: npm/lex-cli
         run: npm test
 
-      - name: Publish to npm (dry run unless dry_run is unticked)
+      - name: Publish to npm (dry run unless dry_run is exactly false)
         working-directory: npm/lex-cli
         run: |
           set -euo pipefail
-          if [ "$DRY_RUN" = "true" ]; then
-            npm publish --provenance --access public --dry-run
-          else
+          if [ "$DRY_RUN" = "false" ]; then
             npm publish --provenance --access public
+          else
+            npm publish --provenance --access public --dry-run
           fi

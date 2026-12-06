@@ -6,7 +6,12 @@ npm tarball.
 
 ## Release order
 
-(CI option: after step 3, run the `npm publish (lex-cli)` workflow from the `v<VERSION>` tag. It tests, then publishes with npm provenance via trusted publishing; the default is a dry run. See "CI publishing" below.)
+**Preferred path:** push the `v<VERSION>` tag and let `release.yml` build,
+scan (OSV, SBOM, Bandit, Gitleaks) and attest the release, then publish npm
+with the `npm publish (lex-cli)` workflow ("CI publishing" below). The manual
+steps below are kept for reference only. **Steps 2-3 (`gh release create`) and
+the manual `npm publish` in step 4 bypass the release gate: no OSV/SBOM/
+attestation checks run. Do not use them for a public release.**
 
 1. Set the same semantic version in `pyproject.toml` and
    `npm/lex-cli/package.json`, commit it, and tag it `v<VERSION>`.
@@ -68,14 +73,28 @@ different registry, or `LEX_CLI_SKIP_SELF_UPDATE=1` to skip the CLI check.
 
 ## CI publishing (`npm-publish.yml`)
 
-The `npm publish (lex-cli)` workflow (Actions tab, run manually) does steps 1
-and 4 above in CI and adds npm provenance. There is no npm token in the repo.
+The `npm publish (lex-cli)` workflow (Actions tab, run manually) runs the
+launcher tests and publishes with npm provenance. There is no npm token in
+the repo.
 
-- Default run = dry run: checks that the tag/`pyproject.toml`/`package.json`
-  versions agree, runs `npm test`, and runs `npm publish --dry-run`.
-- Real publish: start the workflow from the `v<VERSION>` tag and untick
-  `dry_run`. It also requires the matching GitHub release to exist.
-- One-time setup on npmjs.com (owner only): package `@n8te_/lex-cli` ->
-  Settings -> Trusted Publisher -> GitHub Actions -> repository
-  `elcafe7/lex`, workflow `npm-publish.yml`. Until then a real publish fails
-  safely and nothing is published.
+- **Dry run (default).** Anything other than the exact input `false` is a dry
+  run. It checks that `pyproject.toml` and `package.json` versions agree, runs
+  `npm test`, and runs `npm publish --dry-run`. It does not check the tag or
+  the release.
+- **Real publish** (start from the `v<VERSION>` tag, untick `dry_run`). Before
+  publishing it requires all of:
+  - the run is on a tag named `v<VERSION>`, matching both version files;
+  - `github.sha` equals the commit that tag points to;
+  - the GitHub release has `SHA256SUMS`, `verification.json` (clean scan),
+    `lex-v<VERSION>.tar.gz` and `lex-v<VERSION>.intoto.jsonl`, i.e. it came
+    from `release.yml` and passed its gate; the checksums match, the scan is
+    clean and `gh attestation verify` passes on the tarball;
+  - the owner approves the run (environment below).
+- **Environment (owner, in repo settings; not done by any file):** the job
+  uses `environment: npm-publish`. Settings -> Environments -> New environment
+  `npm-publish` -> Required reviewers -> add the owner. Because the job is
+  gated, every run, dry runs included, waits for that approval.
+- **npm trusted publisher (owner, on npmjs.com):** package `@n8te_/lex-cli` ->
+  Settings -> Trusted Publisher -> GitHub Actions -> repository `elcafe7/lex`,
+  workflow `npm-publish.yml`, environment `npm-publish`. Until then a real
+  publish fails safely and nothing is published.
