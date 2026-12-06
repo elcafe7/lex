@@ -1,0 +1,88 @@
+# Publish the small @n8te_/lex-cli launcher (npm/lex-cli) to npm, from CI,
+# with npm provenance (Sigstore). Manual only: never runs on push or PR.
+#
+# OpenSSF Scorecard "Packaging" looks for a workflow like this one that has
+# run successfully. The default run is a dry run: it runs the launcher tests
+# and `npm publish --dry-run`, and publishes nothing.
+#
+# A real publish (dry_run = false) needs ALL of:
+#   - the run is started from a v<VERSION> tag (not a branch),
+#   - the tag, pyproject.toml and npm/lex-cli/package.json agree on <VERSION>,
+#   - the matching GitHub release already exists (the launcher downloads its
+#     assets on first run, see docs/NPM_PUBLISHING.md),
+#   - npm "trusted publishing" is configured for @n8te_/lex-cli on npmjs.com
+#     (repo elcafe7/lex, workflow npm-publish.yml). That is OIDC: there is
+#     no npm token or secret in this repo, and without that setup the
+#     publish step fails and nothing is published.
+#
+# Free tools only. Every action is pinned to a full commit SHA.
+name: npm publish (lex-cli)
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Dry run only (no publish). Untick to publish from a v* tag."
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: npm-publish-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Test and publish lex-cli
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write  # npm trusted publishing (OIDC) and provenance
+    env:
+      DRY_RUN: ${{ inputs.dry_run }}
+      REF_TYPE: ${{ github.ref_type }}
+      REF_NAME: ${{ github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"  # npm 11.5.1+ is needed for trusted publishing
+          registry-url: "https://registry.npmjs.org"
+
+      - name: Check versions and refs
+        run: |
+          set -euo pipefail
+          py_version="$(sed -nE 's/^version[[:space:]]*=[[:space:]]*"([^"]+)"$/\1/p' pyproject.toml | head -n1)"
+          npm_version="$(node -p "require('./npm/lex-cli/package.json').version")"
+          echo "pyproject.toml: ${py_version}; npm package.json: ${npm_version}"
+          test -n "$py_version"
+          test "$py_version" = "$npm_version"
+          if [ "$DRY_RUN" != "true" ]; then
+            test "$REF_TYPE" = "tag" || { echo "::error::A real publish must run from a v<VERSION> tag."; exit 1; }
+            test "$REF_NAME" = "v${npm_version}" || { echo "::error::Tag ${REF_NAME} does not match version ${npm_version}."; exit 1; }
+            gh release view "$REF_NAME" -R "$REPO" > /dev/null || { echo "::error::GitHub release ${REF_NAME} does not exist yet."; exit 1; }
+          fi
+
+      - name: Launcher tests
+        working-directory: npm/lex-cli
+        run: npm test
+
+      - name: Publish to npm (dry run unless dry_run is unticked)
+        working-directory: npm/lex-cli
+        run: |
+          set -euo pipefail
+          if [ "$DRY_RUN" = "true" ]; then
+            npm publish --provenance --access public --dry-run
+          else
+            npm publish --provenance --access public
+          fi
