@@ -87,8 +87,11 @@ the repo.
   - `github.sha` equals the commit that tag points to;
   - the GitHub release has `SHA256SUMS`, `verification.json` (clean scan),
     `lex-v<VERSION>.tar.gz` and `lex-v<VERSION>.intoto.jsonl`, i.e. it came
-    from `release.yml` and passed its gate; the checksums match, the scan is
-    clean and `gh attestation verify` passes on the tarball;
+    from `release.yml` and passed its gate; `SHA256SUMS` must list the
+    tarball and `verification.json` explicitly and both must match, the scan
+    is clean, and `gh attestation verify` passes on the tarball pinned to
+    `--signer-workflow elcafe7/lex/.github/workflows/release.yml` and
+    `--source-digest` = the tag commit;
   - the owner approves the run (environment below).
 - **Environment (owner, in repo settings; not done by any file):** the job
   uses `environment: npm-publish`. Settings -> Environments -> New environment

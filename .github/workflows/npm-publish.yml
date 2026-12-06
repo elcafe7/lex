@@ -11,7 +11,8 @@
 #   - the tag, pyproject.toml and npm/lex-cli/package.json agree on <VERSION>,
 #   - the matching GitHub release exists AND came from release.yml: it has
 #     SHA256SUMS, verification.json (clean scan), the tarball and its
-#     .intoto.jsonl attestation, which must verify (gh attestation verify),
+#     .intoto.jsonl attestation, which must verify (gh attestation verify,
+#     pinned to release.yml of this repo and to this commit),
 #   - the owner approves the run in the npm-publish environment,
 #   - npm "trusted publishing" is configured for @n8te_/lex-cli on npmjs.com
 #     (repo elcafe7/lex, workflow npm-publish.yml). That is OIDC: there is
@@ -104,8 +105,22 @@ jobs:
               -p SHA256SUMS -p verification.json -p "${prefix}.tar.gz" -p "${prefix}.intoto.jsonl"
             jq -e '.result == "pass" and .known_vulnerabilities == 0' "$RUNNER_TEMP/rel/verification.json" > /dev/null \
               || { echo "::error::verification.json does not show a clean scan."; exit 1; }
-            (cd "$RUNNER_TEMP/rel" && sha256sum -c --ignore-missing SHA256SUMS)
-            gh attestation verify "$RUNNER_TEMP/rel/${prefix}.tar.gz" -R "$REPO" --bundle "$RUNNER_TEMP/rel/${prefix}.intoto.jsonl"
+            # SHA256SUMS must list both files explicitly (no --ignore-missing,
+            # which would pass if a line were absent), and both must match.
+            : > "$RUNNER_TEMP/rel/needed.sums"
+            for f in "${prefix}.tar.gz" verification.json; do
+              line="$(grep -E "^[0-9a-f]{64}  ${f//./\\.}\$" "$RUNNER_TEMP/rel/SHA256SUMS" || true)"
+              test "$(printf '%s\n' "$line" | grep -c .)" = "1" \
+                || { echo "::error::SHA256SUMS must list ${f} exactly once."; exit 1; }
+              printf '%s\n' "$line" >> "$RUNNER_TEMP/rel/needed.sums"
+            done
+            (cd "$RUNNER_TEMP/rel" && sha256sum -c needed.sums)
+            # The attestation must come from release.yml of this repo, for
+            # this exact commit.
+            gh attestation verify "$RUNNER_TEMP/rel/${prefix}.tar.gz" -R "$REPO" \
+              --bundle "$RUNNER_TEMP/rel/${prefix}.intoto.jsonl" \
+              --signer-workflow "${REPO}/.github/workflows/release.yml" \
+              --source-digest "$SHA"
           fi
 
       - name: Launcher tests
