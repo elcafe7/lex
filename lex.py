@@ -831,7 +831,7 @@ def release_update(console, base_dir=None, env=None, opener=None, run_setup=None
             ) from None
         # Data files are bulky and re-downloadable; keep backups of code files only.
         for target, backup in replaced:
-            if backup and os.path.relpath(target, base_dir).startswith("runtime-data" + os.sep):
+            if backup and os.path.relpath(target, os.path.realpath(base_dir)).startswith("runtime-data" + os.sep):
                 os.remove(backup)
             elif backup:
                 moved.append(backup)

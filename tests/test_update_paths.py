@@ -545,6 +545,15 @@ class ReleaseHardeningTest(ReleaseInstallTest):
                  for d, _, fs in os.walk(result["backup_dir"]) for f in fs]
         self.assertEqual(found, ["lex.py"])
 
+    def test_data_backup_cleanup_with_symlinked_install(self):
+        link = os.path.join(self.tmp, "install-link")
+        os.symlink(self.install, link, target_is_directory=True)
+        self.install = link
+        result, _ = self.update()
+        found = [os.path.relpath(os.path.join(d, f), result["backup_dir"])
+                 for d, _, fs in os.walk(result["backup_dir"]) for f in fs]
+        self.assertEqual(found, ["lex.py"])
+
 
 class BackupHygieneTest(unittest.TestCase):
     def setUp(self):
