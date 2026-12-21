@@ -1095,6 +1095,44 @@ COMMENTARY_SOURCES = (
 )
 INTERLINEAR_PATH = get_lex_path("esv-data/data/esv/esv-interlinear.json")
 INTERLINEAR_STRONGS_PATH = get_lex_path("esv-data/data/interlinear/strongs.json")
+WORDTAGS_DB_PATH = get_lex_path("wordtags.db")
+WORD_TOKEN_RE = re.compile(r"[A-Za-zÆæ]+")
+WORDTAG_EDITIONS = {"gen", "kj16", "kjv"}
+
+
+def lookup_wordtags(edition, ref, text, path=None):
+    """Return edition words and CrossWire Strong's tags for one verse.
+
+    A tag row is only returned when the edition text still tokenizes to the
+    same number of words as the reviewed build-time row.
+    """
+    path = path or WORDTAGS_DB_PATH
+    if not os.path.isfile(path):
+        return None
+    conn = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+    try:
+        row = conn.execute(
+            "SELECT tags, tiers FROM wordtags WHERE edition=? AND ref=?",
+            (edition, ref),
+        ).fetchone()
+    finally:
+        conn.close()
+    if not row:
+        return None
+    words = []
+    for match in WORD_TOKEN_RE.finditer(text):
+        word = match.group(0)
+        if text[match.start() - 1:match.start()] == "&" and text[match.end():match.end() + 1] == ";":
+            word = "þ" if word.lower() == "thorn" else word
+        words.append(word)
+    tags = row[0].split(" ") if row[0] else []
+    tiers = row[1] or ""
+    if len(tags) != len(words) or len(tiers) != len(words):
+        return None
+    return [(word, [] if tag == "-" else tag.split("+"), tier)
+            for word, tag, tier in zip(words, tags, tiers)]
+
+
 STEP_GREEK_PATH = get_lex_path("theolog-ai/data/biblical-languages/stepbible-lexicons/tbesg-greek.json")
 STEP_HEBREW_PATH = get_lex_path("theolog-ai/data/biblical-languages/stepbible-lexicons/tbesh-hebrew.json")
 HISTORICAL_DOCS_DIR = get_lex_path("theolog-ai/data/historical-documents")
@@ -3219,7 +3257,7 @@ class LexAgent:
         credits = Table.grid(padding=(0, 2))
         credits.add_column(style="bold cyan", no_wrap=True)
         credits.add_column(style="dim")
-        credits.add_row("Credits:", "ESV text, TSK/OpenBible, Strong's, STEPBible, UBS, Easton, ISBE, TheologAI historical docs")
+        credits.add_row("Credits:", "ESV text, CrossWire KJV word tags, TSK/OpenBible, Strong's, STEPBible, UBS, Easton, ISBE, TheologAI historical docs")
         credits.add_row("License:", "Lex code MIT; data remains under source terms. Run lex --credits")
 
         footer = Text("Start with a verb, or type a reference directly.", style="italic dim")
@@ -3269,6 +3307,7 @@ class LexAgent:
 *   `lex read John 3:16` - explicit read mode
 *   `lex --next` / `lex --prev` - move from the last read reference
 *   `lex study John 3:16` - interlinear/source-language packet
+*   `lex -B kjv words John 1:1` - selected-edition word-to-Strong's tags
 *   `lex web John 3:16` - verse plus cross-reference web
 *   `lex read all` - read top cross-references for the last verse
 
@@ -3396,6 +3435,11 @@ version.
             "STEPBible language data",
             "STEPBible Data: github.com/STEPBible/STEPBible-Data; www.STEPBible.org",
             "CC BY 4.0; credit STEP Bible",
+        )
+        table.add_row(
+            "Strong's word tags",
+            "CrossWire Bible Society SWORD KJV module; tags projected onto Geneva 1599, KJV 1611 and KJV 1769",
+            "Credit CrossWire Bible Society / KJV2003 Project; these tags are not a full original-language interlinear",
         )
         table.add_row(
             "UBS resources",
@@ -4943,6 +4987,8 @@ text from the active Bible version when available.
 
     def display_study(self, db_ref, animate=None, actions=None, context=True):
         parts = self.parse_reference_parts(db_ref)
+        if parts and parts["version"] in WORDTAG_EDITIONS:
+            return self.display_wordtag_study(db_ref, parts, actions=actions, context=context)
         if parts and parts["version"] == "lxx":
             if self.display_lxx_study(db_ref, animate=animate):
                 return True
@@ -5088,9 +5134,131 @@ text from the active Bible version when available.
             self.prompt_study_actions(db_ref)
         return True
 
+    def wordtag_rows_for_ref(self, db_ref):
+        parts = self.parse_reference_parts(db_ref)
+        if not parts or parts["version"] not in WORDTAG_EDITIONS:
+            return None
+        rows = self.bible_db.query("SELECT text FROM bible WHERE reference = ? LIMIT 1", (db_ref,))
+        return lookup_wordtags(parts["version"], db_ref, rows[0][0]) if rows else None
+
+    def render_wordtag_table(self, db_ref, tagged, title=None):
+        table = Table(box=box.SIMPLE, show_header=True, header_style="bold", expand=True)
+        table.add_column("Word", style="text", overflow="fold", ratio=2)
+        table.add_column("Strong's", style="interlinear.strongs", overflow="fold", ratio=2)
+        narrow = console.width < 88
+        if not narrow:
+            table.add_column("Lemma", style="lexicon.word", overflow="fold", ratio=2)
+        table.add_column("Gloss", style="text", overflow="fold", ratio=3)
+        if not narrow:
+            table.add_column("Translit", style="interlinear.translit", overflow="fold", ratio=2)
+        lexicon_cache = {}
+        for word, numbers, _tier in tagged:
+            lemmas, glosses, translits = [], [], []
+            for number in numbers:
+                if number not in lexicon_cache:
+                    lexicon_cache[number] = self.lookup_lexicon_entry(number)
+                entry = lexicon_cache[number]
+                step = entry.get("step") or {}
+                lemma = step.get("lemma") or (entry["db"][1] if entry.get("db") else "")
+                gloss = step.get("gloss") or ""
+                translit = step.get("translit") or ""
+                if not gloss and entry.get("db"):
+                    gloss = re.sub(r"<[^>]+>", "", entry["db"][3] or "").split(";")[0][:60]
+                if lemma:
+                    lemmas.append(lemma)
+                if gloss:
+                    glosses.append(gloss)
+                if translit:
+                    translits.append(translit)
+            cells = [word, " ".join(numbers)]
+            if not narrow:
+                cells.append("; ".join(lemmas))
+            cells.append("; ".join(glosses))
+            if not narrow:
+                cells.append("; ".join(translits))
+            table.add_row(*cells)
+        name = BIBLE_VERSIONS.get(self.bible_prefix, {}).get("name", self.bible_prefix.upper())
+        title = title or f"🔤 Word Study: {self.format_display_ref(db_ref)} ({name})"
+        note = Text(
+            "Strong's word tags are from CrossWire's KJV module and projected onto this edition. "
+            "They link English words to lexicon entries; they are not a complete Greek/Hebrew text or morphology layer.",
+            style="dim",
+        )
+        console.print(Panel(Group(table, note), title=title, border_style="ui.border"))
+
+    def display_wordtag_study(self, db_ref, parts, actions=None, context=True):
+        if not os.path.isfile(WORDTAGS_DB_PATH):
+            console.print(Panel("Word-tag data is not installed. Run `lex update` to install it.", border_style="warning"))
+            return False
+        tagged = self.wordtag_rows_for_ref(db_ref)
+        if tagged is None:
+            console.print(Panel(
+                f"No aligned Strong's word tags are available for {self.format_display_ref(db_ref)}.",
+                border_style="warning",
+            ))
+            return False
+        if context:
+            self.display_study_context(db_ref)
+        self.render_wordtag_table(db_ref, tagged)
+        tsk_tokens = [
+            {"english": word, "gloss": "", "lemma": "", "surface": ""}
+            for word, _numbers, _tier in tagged
+        ]
+        self.display_study_tsk(db_ref, tsk_tokens)
+        topical_refs = self.get_reverse_naves(db_ref)
+        if topical_refs:
+            topics_text = Text("  •  ".join(topical_refs), style="dict.topic")
+            console.print(Panel(topics_text, title="🏷️ Topical Associations (Nave's)", border_style="ui.border"))
+        self.save_history(db_ref)
+        use_actions = (console.is_terminal and stdin_is_interactive()) if actions is None else actions
+        if use_actions:
+            self.prompt_study_actions(db_ref)
+        return True
+
+    def display_words(self, query):
+        """Show the selected edition's reviewed word-to-Strong's alignment."""
+        if self.bible_prefix not in WORDTAG_EDITIONS:
+            name = BIBLE_VERSIONS.get(self.bible_prefix, {}).get("name", self.bible_prefix)
+            console.print(Panel(
+                f"Word tags are not available for {name}. They are available for Geneva 1599, KJV 1611, and KJV 1769.",
+                border_style="warning",
+            ))
+            return False
+        if not os.path.isfile(WORDTAGS_DB_PATH):
+            console.print(Panel("wordtags.db is not installed. Run `lex update`.", border_style="warning"))
+            return False
+        ref_norm, book, chapter, verse, _verse_end = self.normalize_ref(query)
+        if not ref_norm or not verse:
+            console.print(Panel("Word tags need one verse reference, for example `lex words John 1:1`.", border_style="warning"))
+            return False
+        db_book = self.canon_map.get(re.sub(r"[^a-z0-9]+", "", book.lower()), book)
+        db_ref = f"{self.bible_prefix}:{db_book}:{chapter}:{verse}"
+        tagged = self.wordtag_rows_for_ref(db_ref)
+        if tagged is None:
+            console.print(Panel(f"No aligned Strong's word tags are available for {self.format_display_ref(db_ref)}.", border_style="warning"))
+            return False
+        self.render_wordtag_table(db_ref, tagged, title=(
+            f"{self.format_display_ref(db_ref)} — words "
+            f"({BIBLE_VERSIONS.get(self.bible_prefix, {}).get('name', self.bible_prefix)})"
+        ))
+        self.save_history(db_ref)
+        return True
+
     def display_dictionary_howto(self):
         md = "# 📖 Bible Dictionary Help\n\n- `lex define \"Grace\"`"
         console.print(Panel(Markdown(md), border_style="violet"))
+
+    def display_words_howto(self):
+        md = (
+            "# Strong's Word Tags\n\n"
+            "Show selected-edition English words with their Strong's links and lexicon glosses.\n\n"
+            "* `lex -B gen words Genesis 1:2`\n"
+            "* `lex -B kj16 words Isaiah 53:5`\n"
+            "* `lex -B kjv words John 1:1`\n\n"
+            "Available for Geneva 1599, KJV 1611 and KJV 1769. These are CrossWire KJV-derived "
+            "word tags, not a complete original-language text or morphology layer."
+        )
+        console.print(Panel(Markdown(md), border_style="ui.border"))
 
     # -----------------------------------------------------------------------
     # Creeds and historical documents
@@ -7678,11 +7846,71 @@ def json_study_verse(agent, query):
         return (found, None) if found else (None, f"No parsed LXX data for {item['ref']}.")
     if version == "vulg":
         return json_vulgate_study_item(agent, item), None
+    if version in WORDTAG_EDITIONS:
+        if not os.path.isfile(WORDTAGS_DB_PATH):
+            raise JsonExit(
+                "data_missing", "Selected-edition Strong's word-tag data is not installed.", JSON_EXIT_DATA,
+                hint="Run `lex update` to install the local word-tag data.",
+            )
+        tagged = agent.wordtag_rows_for_ref(db_ref)
+        if tagged is None:
+            return None, f"No selected-edition Strong's word tags found for {item['ref']}."
+        language = "Greek" if any(
+            number.startswith("G") for _word, numbers, _tier in tagged for number in numbers
+        ) else "Hebrew / Aramaic"
+        item["source"] = {
+            "base": "CrossWire KJV Strong's word tags",
+            "source_key": db_ref,
+            "confidence": "proxy",
+            "warning": (
+                "Strong's links are aligned to the selected edition's English words and projected from "
+                "CrossWire's KJV tagging. This is not a complete Greek/Hebrew source text or morphology layer."
+            ),
+            "language": language,
+        }
+        item["source_text"] = None
+        item["source_translit"] = None
+        tokens = []
+        lexicon_cache = {}
+        for position, (word, numbers, _tier) in enumerate(tagged, start=1):
+            codes = json_strongs_codes(" ".join(numbers))
+            glosses, lemmas, translits = [], [], []
+            for number in codes:
+                if number not in lexicon_cache:
+                    lexicon_cache[number] = agent.lookup_lexicon_entry(number)
+                entry = lexicon_cache[number]
+                step = entry.get("step") or {}
+                lemma = step.get("lemma") or (entry["db"][1] if entry.get("db") else "")
+                gloss = step.get("gloss") or ""
+                lemma_translit = step.get("translit") or ""
+                if not gloss and entry.get("db"):
+                    gloss = re.sub(r"<[^>]+>", "", entry["db"][3] or "").split(";")[0][:60]
+                if lemma:
+                    lemmas.append(lemma)
+                if gloss:
+                    glosses.append(gloss)
+                if lemma_translit:
+                    translits.append(lemma_translit)
+            tokens.append({
+                "position": position,
+                "word": word,
+                "strongs": codes,
+                "gloss": "; ".join(glosses) or None,
+                "lemma": "; ".join(lemmas) or None,
+                "lemma_translit": "; ".join(translits) or None,
+                "surface": None,
+                "translit": None,
+                "morph": None,
+                "source_order": None,
+                "confidence": "proxy" if codes else "untagged",
+            })
+        item["tokens"] = tokens
+        return item, None
     route = agent.resolve_study_source_route(db_ref)
     if not route:
         raise JsonExit(
             "unsupported_edition", f"--json study does not support {(version or '').upper()} yet.", JSON_EXIT_USAGE,
-            hint="Use -B esv (direct interlinear) or -B gen (labelled proxy).",
+            hint="Use -B esv for direct ESV interlinear data or -B gen, kj16, or kjv for selected-edition Strong's word tags.",
         )
     source = {
         "base": route["target_base"],
@@ -8509,6 +8737,7 @@ def build_arg_parser():
   lex help                           show the full command map
   lex John 3:16                      read a verse in context
   lex study John 1:1                 open interlinear and lexicon study
+  lex -B kjv words John 1:1          show selected-edition Strong's word tags
   lex search "holy spirit" -nt       ranked, scoped scripture search
   lex search covenant --page 2       browse more search results
   lex manuscript John 1:1            map readings and manuscript witnesses
@@ -8783,6 +9012,7 @@ def main():
     bare_subcommand_help = {
         "read": agent.display_read_landing,
         "study": agent.display_study_landing,
+        "words": agent.display_words_howto,
         "search": agent.display_search_howto,
         "serch": agent.display_search_howto,
         "web": agent.display_web_howto,
@@ -8854,6 +9084,15 @@ def main():
         query = query[5:].strip()
     elif query == "study":
         agent.display_study_landing()
+        sys.exit(0)
+    elif query == "words":
+        agent.display_words_howto()
+        sys.exit(0)
+    elif query.startswith("words "):
+        query = query[6:].strip()
+        if not agent.display_words(query):
+            fail_lookup(agent, query, args)
+            sys.exit(1)
         sys.exit(0)
     elif query.startswith("study "):
         query = query[6:].strip()

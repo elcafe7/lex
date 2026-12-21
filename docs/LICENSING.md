@@ -31,6 +31,7 @@ Known local sources include:
 - **Brenton English Septuagint (1851):** public-domain translation by Sir Lancelot C. L. Brenton, from eBible.org `eng-Brenton` (original 1851 wording, not the CC0 updated-spelling `englxxup`). Source checksums and versification notes: [docs/editions/BRENTON.md](editions/BRENTON.md).
 - **Cross-references:** Treasury of Scripture Knowledge data via OpenBible-style cross-reference data. Verify upstream terms before redistribution.
 - **Strong's data:** public-domain Strong's-style concordance/lexicon data, per project README.
+- **CrossWire KJV word tags (`wordtags.db`):** the English word-to-Strong's links derive from the CrossWire Bible Society SWORD KJV module. Credit CrossWire Bible Society / KJV2003 Project. The database projects these tags onto KJV 1769, KJV 1611 and Geneva 1599 text; it is not the STEP/TR original-language interlinear dataset.
 - **OpenScriptures Strong's XHTML:** local `strongs/strongs-dictionary.xhtml` states GPL-3.0. Because local notes differ, verify the exact Strong's source chain before public redistribution.
 - **STEPBible:** CC BY 4.0; credit "STEP Bible" and link/reference STEPBible.org.
 - **UBS Open License resources:** CC BY-SA 4.0; preserve attribution and ShareAlike obligations for adapted UBS material.

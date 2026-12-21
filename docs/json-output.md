@@ -85,9 +85,14 @@ Whole chapters have `verse_start`/`verse_end` set to the chapter's range. Exit 3
 ```
 
 - `strongs` is always a **list** (a token can carry several numbers, or none).
-- `confidence`: `direct` (ESV interlinear), `proxy` (another English edition mapped onto the
-  ESV interlinear, e.g. `-B gen`), `variant/proxy`, or `untagged` for tokens with no number.
+- `confidence`: `direct` (ESV interlinear), `proxy` (Geneva/KJV word-level Strong's tags
+  projected from the CrossWire KJV module), `variant/proxy`, or `untagged` for tokens with no number.
 - `source.warning` carries the same caveat the UI shows for proxy editions.
+- `-B gen`, `-B kj16`, and `-B kjv`: tokens are selected-edition English words with
+  CrossWire KJV-derived Strong's links. `lemma`, `lemma_translit`, and `gloss` come from
+  local lexicon data. `surface`, `translit`, and `morph` are `null`, and verse-level
+  `source_text`/`source_translit` are `null`: the word-tag data does not contain a full
+  source-language text or morphology sequence. The token keys remain the same across editions.
 - `-B lxx`: tokens come from the parsed LXX dataset (`lxx.db`). `confidence` is `direct` when the
   token carries a Strong's number, `candidate` when only a lemma→Strong's mapping exists (then
   `candidate_strongs` and `candidate_confidence` are set), else `untagged`. Extra token fields:
@@ -243,7 +248,8 @@ Every error also carries `reason` (the failure in plain words, for example `John
 ## Not yet in JSON mode (`unsupported_in_json`)
 
 `manuscript`, `export`, `help`/`commands`, `update`, `--credits`,
-`words` (Geneva/KJV word tags, pending the geneva-word branch), `--next`/`--prev`. These fail fast rather than falling back to terminal output.
+`words` (Geneva/KJV word tags; terminal output is available, JSON schema is not yet defined),
+`--next`/`--prev`. These fail fast rather than falling back to terminal output.
 
 ## `--plain`
 
@@ -254,15 +260,15 @@ not a schema and may change between releases; settings behave as without the fla
 
 ## Planned
 
-- `words` → `tokens[{word, strongs[], confidence}]` from the word-tag tier.
+- JSON shape for the terminal `words` command.
 - Per-edition Strong's usage index (KJV/Geneva), so `usage.total` is edition-correct.
 
 ## What's not covered yet
 
 - **`lex words` JSON.** Issue #16 proposed `lex --json -B kjv words John 3:16`
-  (KJV / Geneva / KJ16 word tags). There is no `words` command on main yet and
-  no per-edition word-tag data, so `--json words` still returns
-  `unsupported_in_json` (exit 2).
+  (KJV / Geneva / KJ16 word tags). The terminal command and local word-tag data
+  are available; `--json words` still returns `unsupported_in_json` (exit 2)
+  until its stable token schema is defined.
 - **Per-edition Strong's verse-count indexes.** Reverse usage is still keyed
   from the ESV interlinear. JSON already exposes `usage.index` (`esv-interlinear`),
   `usage.indexed`, `usage.projected_to`, and `usage.note` so a zero count is not

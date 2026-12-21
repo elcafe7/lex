@@ -165,8 +165,24 @@ class JsonCliTest(unittest.TestCase):
         self.assertEqual(verse["key"], "gen:Rom:1:1")
         self.assertEqual(verse["ref"], "Romans 1:1")
         self.assertEqual(verse["source"]["confidence"], "proxy")
+        self.assertEqual(verse["source"]["base"], "CrossWire KJV Strong's word tags")
+        self.assertIsNone(verse["source_text"])
         tagged = [t for t in verse["tokens"] if t["strongs"]]
         self.assertTrue(tagged and all(t["confidence"] == "proxy" for t in tagged))
+        self.assertTrue(all(set(token) == TOKEN_KEYS for token in verse["tokens"]))
+
+    def test_kjv_and_kj16_study_use_selected_edition_word_tags(self):
+        for edition in ("kjv", "kj16"):
+            with self.subTest(edition=edition):
+                payload = self.ok("-B", edition, "study", "John", "1:1")
+                verse = payload["verses"][0]
+                self.assertEqual(verse["key"], f"{edition}:John:1:1")
+                self.assertEqual(verse["text"].split()[0], "In")
+                self.assertEqual(verse["source"]["base"], "CrossWire KJV Strong's word tags")
+                self.assertIsNone(verse["source_text"])
+                self.assertEqual(verse["tokens"][0]["word"], "In")
+                self.assertEqual(verse["tokens"][0]["strongs"], ["G1722"])
+                self.assertTrue(all(set(token) == TOKEN_KEYS for token in verse["tokens"]))
 
     # --- strongs --------------------------------------------------------
     def test_strongs_number(self):
