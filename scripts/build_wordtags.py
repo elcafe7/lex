@@ -588,7 +588,9 @@ def load_overrides(path):
     scope=ref:  key = OSIS ref#token_index (0-based), proposed = '*' or as built
     decision: ok | fix:H1234[+G5678] | none"""
     ov = []
+    # codeql[py/path-injection] -- CLI override roots were canonicalized and confined in main().
     if path and os.path.exists(path):
+        # codeql[py/path-injection] -- same confined override path as above.
         for line in open(path, encoding="utf-8"):
             if not line.strip() or line.startswith("#"):
                 continue
@@ -707,10 +709,13 @@ def main():
             a.json_dir = confine_operator_path(a.json_dir, allowed_roots)
     except UnsafePathError as error:
         ap.error(str(error))
+    # codeql[py/path-injection] -- cache path is canonicalized under the repo or temp root above.
     if os.path.exists(a.cache):
+        # codeql[py/path-injection] -- same confined cache path as above.
         K = json.load(open(a.cache))
     else:
         K = extract_kjv(a.kjv_zip)
+        # codeql[py/path-injection] -- same confined cache path as above.
         json.dump(K, open(a.cache, "w"))
     ot_books = set()
     for k in K:
@@ -718,7 +723,9 @@ def main():
         if b == "Matt":
             break
         ot_books.add(b)
+    # codeql[py/path-injection] -- output path is canonicalized under the repo or temp root above.
     if os.path.exists(a.out):
+        # codeql[py/path-injection] -- same confined output path as above.
         os.remove(a.out)
     db = sqlite3.connect(a.out)
     db.execute("CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT NOT NULL)")
@@ -759,6 +766,8 @@ def main():
         report[ed] = st
         if a.json_dir:
             os.makedirs(a.json_dir, exist_ok=True)
+            # codeql[py/path-injection] -- JSON directory is canonicalized under approved roots above;
+            # edition is restricted to gen/kj16/kjv before this filename is built.
             json.dump(
                 res,
                 open(os.path.join(a.json_dir, f"align_{ed}.json"), "w"),

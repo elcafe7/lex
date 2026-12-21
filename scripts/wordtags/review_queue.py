@@ -31,13 +31,17 @@ except UnsafePathError as error:
 ed = sys.argv[6]
 if ed not in {"gen", "kj16", "kjv"}:
     raise SystemExit("edition must be gen, kj16, or kjv")
+# codeql[py/path-injection] -- source JSON path is canonicalized under repo/temp roots above.
 R = json.load(open(src))
+# codeql[py/path-injection] -- KJV JSON path is canonicalized under repo/temp roots above.
 K = json.load(open(kjvjson))
 step = dict(
     (n, g)
+    # codeql[py/path-injection] -- lexicon DB path is canonicalized under repo/temp roots above.
     for n, g in sqlite3.connect(lexpack).execute("SELECT number, gloss FROM step")
 )
 sdef = dict(
+    # codeql[py/path-injection] -- Strong's DB path is canonicalized under repo/temp roots above.
     sqlite3.connect(strongsdb).execute("SELECT number, definition FROM strongs")
 )
 pairs = defaultdict(lambda: [0, Counter(), None, None])
@@ -69,6 +73,7 @@ def related(word, ss):
 
 
 os.makedirs(outdir, exist_ok=True)
+# codeql[py/path-injection] -- output directory is canonicalized under repo/temp roots above and edition is allowlisted.
 with open(os.path.join(outdir, f"{ed}-queue.tsv"), "w") as f:
     f.write(
         "first_ref\tgeneva_word\tproposed\ttier\tkjv_words\tstep_gloss\tgloss_related\tcontext\tcount\tdecision\tnote\n"
@@ -84,6 +89,7 @@ low = []
 for k, v in R.items():
     if v and sum(t[2] in CONFIDENT for t in v) / len(v) < 0.5:
         low.append((k, sum(t[2] in CONFIDENT for t in v) / len(v)))
+# codeql[py/path-injection] -- same confined output directory and allowlisted edition as above.
 with open(os.path.join(outdir, f"{ed}-verses.tsv"), "w") as f:
     f.write("ref\tconfident_share\tgeneva_tagged\tkjv_tagged\tdecision\tnote\n")
     for k, r in sorted(low, key=lambda x: x[1]):

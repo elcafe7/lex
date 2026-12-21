@@ -93,6 +93,7 @@ def main():
         if t2 != text:
             new_text[ref] = t2
     if a.log:
+        # codeql[py/path-injection] -- log path is canonicalized under the repo or temp root above.
         with open(a.log, "w", encoding="utf-8") as f:
             f.write("reference\tbefore\tafter\n")
             for c in changes:

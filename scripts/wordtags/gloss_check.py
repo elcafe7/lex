@@ -65,6 +65,7 @@ def check(step_entries, strongs_rows):
 def load_lex(rt):
     d = {}
     for f in ("tbesh-hebrew.json", "tbesg-greek.json"):
+        # codeql[py/path-injection] -- rt is canonicalized under repo/temp roots in main().
         with open(
             f"{rt}/theolog-ai/data/biblical-languages/stepbible-lexicons/{f}",
             encoding="utf-8",

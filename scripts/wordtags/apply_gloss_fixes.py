@@ -24,9 +24,11 @@ except UnsafePathError as error:
 only = set(sys.argv[3:])
 rows = [
     line.rstrip("\n").split("\t")
+    # codeql[py/path-injection] -- fixes input is canonicalized under the repo or temp root above.
     for line in open(fixes, encoding="utf-8")
     if line.strip() and not line.startswith("#")
 ]
+# codeql[py/path-injection] -- lexicon path is canonicalized under the repo or temp root above.
 lines = open(path, encoding="utf-8").read().split("\n")
 idx = {}
 for i, line in enumerate(lines):
@@ -52,6 +54,8 @@ for num, wrong, right, _ in rows:
             )
             done += 1
             break
+# codeql[py/path-injection] -- same confined lexicon path as above.
 open(path, "w", encoding="utf-8").write("\n".join(lines))
+# codeql[py/path-injection] -- same confined lexicon path as above.
 json.load(open(path, encoding="utf-8"))
 print("fixed", done)
