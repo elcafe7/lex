@@ -5,6 +5,7 @@ Converts structured Bible data (JSON, XML, CSV, VPL) into standardized SQLite
 databases compatible with the Lex CLI engine.
 """
 import csv
+from collections import Counter
 import sqlite3
 import json
 import os
@@ -14,6 +15,9 @@ from defusedxml import ElementTree as ET
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from safe_paths import MissingSourceFile, UnsafePathError, safe_source_file  # noqa: E402
+
+
+SURFACE_WORD_RE = re.compile(r"[A-Za-z]+(?:'[A-Za-z]+)?")
 
 
 def strip_markup_tags(text):
@@ -80,6 +84,8 @@ def init_target_db(db_path, metadata):
         reference TEXT NOT NULL UNIQUE,
         text TEXT NOT NULL
     )''')
+
+    create_bible_metadata_tables(cursor)
     
     # FTS5 table for fast searching
     cursor.execute('''CREATE VIRTUAL TABLE bible_fts USING fts5(
@@ -90,6 +96,51 @@ def init_target_db(db_path, metadata):
     
     conn.commit()
     return conn
+
+
+def create_bible_metadata_tables(cursor):
+    cursor.execute('''CREATE TABLE IF NOT EXISTS books (
+        name TEXT PRIMARY KEY,
+        canonical_name TEXT NOT NULL,
+        canonical_order INTEGER NOT NULL
+    ) WITHOUT ROWID''')
+    cursor.execute('''CREATE TABLE IF NOT EXISTS vocabulary (
+        word TEXT PRIMARY KEY,
+        frequency INTEGER NOT NULL,
+        length INTEGER NOT NULL,
+        initial TEXT NOT NULL
+    ) WITHOUT ROWID''')
+    cursor.execute("CREATE INDEX IF NOT EXISTS vocabulary_candidates ON vocabulary(length)")
+
+
+def finish_bible_database(conn):
+    """Build compact book and spelling indexes once after importing an edition."""
+    create_bible_metadata_tables(conn.cursor())
+    conn.execute("DELETE FROM books")
+    conn.execute("DELETE FROM vocabulary")
+    books = []
+    seen_books = set()
+    frequencies = Counter()
+    for reference, text in conn.execute("SELECT reference, text FROM bible ORDER BY id"):
+        ref_body = reference.split(":", 1)[1] if ":" in reference else reference
+        ref_parts = ref_body.rsplit(":", 2)
+        if len(ref_parts) == 3 and ref_parts[0] not in seen_books:
+            name = ref_parts[0]
+            seen_books.add(name)
+            books.append((name, name, len(books)))
+        frequencies.update(match.group(0).lower() for match in SURFACE_WORD_RE.finditer(text or ""))
+
+    conn.executemany(
+        "INSERT INTO books (name, canonical_name, canonical_order) VALUES (?, ?, ?)",
+        books,
+    )
+    conn.executemany(
+        "INSERT INTO vocabulary (word, frequency, length, initial) VALUES (?, ?, ?, ?)",
+        ((word, frequency, len(word), word[0]) for word, frequency in frequencies.items()),
+    )
+    conn.execute("ANALYZE")
+    conn.execute("PRAGMA optimize")
+    conn.commit()
 
 def clean_text(text):
     """Cleans raw text for FTS indexing (removes Strong's tags, formatting, etc.)"""
@@ -161,7 +212,7 @@ def package_kjv_modern(json_dir, db_path):
 
     conn.executemany("INSERT INTO bible (reference, text) VALUES (?, ?)", bible_entries)
     conn.executemany("INSERT INTO bible_fts (reference, text) VALUES (?, ?)", fts_entries)
-    conn.commit()
+    finish_bible_database(conn)
     conn.close()
     print(f"Packaged Modern KJV into {db_path}")
 
@@ -200,7 +251,7 @@ def package_kjv_1611(json_dir, db_path):
 
     conn.executemany("INSERT INTO bible (reference, text) VALUES (?, ?)", bible_entries)
     conn.executemany("INSERT INTO bible_fts (reference, text) VALUES (?, ?)", fts_entries)
-    conn.commit()
+    finish_bible_database(conn)
     conn.close()
     print(f"Packaged KJV 1611 into {db_path}")
 
@@ -241,7 +292,7 @@ def package_nasb_1995(json_file, db_path):
 
     conn.executemany("INSERT INTO bible (reference, text) VALUES (?, ?)", bible_entries)
     conn.executemany("INSERT INTO bible_fts (reference, text) VALUES (?, ?)", fts_entries)
-    conn.commit()
+    finish_bible_database(conn)
     conn.close()
     print(f"Packaged NASB 1995 into {db_path}")
 
@@ -283,7 +334,7 @@ def package_lxx(source_db_path, target_db_path):
 
     target_conn.executemany("INSERT INTO bible (reference, text) VALUES (?, ?)", bible_entries)
     target_conn.executemany("INSERT INTO bible_fts (reference, text) VALUES (?, ?)", fts_entries)
-    target_conn.commit()
+    finish_bible_database(target_conn)
     target_conn.close()
     source_conn.close()
     print(f"Packaged LXX into {target_db_path}")
@@ -315,7 +366,7 @@ def package_vulgate(csv_path, target_db_path):
 
     conn.executemany("INSERT INTO bible (reference, text) VALUES (?, ?)", bible_entries)
     conn.executemany("INSERT INTO bible_fts (reference, text) VALUES (?, ?)", fts_entries)
-    conn.commit()
+    finish_bible_database(conn)
     conn.close()
     print(f"Packaged Vulgate into {target_db_path}")
 
@@ -366,7 +417,7 @@ def package_geneva_1587(xml_path, db_path):
 
     conn.executemany("INSERT INTO bible (reference, text) VALUES (?, ?)", bible_entries)
     conn.executemany("INSERT INTO bible_fts (reference, text) VALUES (?, ?)", fts_entries)
-    conn.commit()
+    finish_bible_database(conn)
     conn.close()
     print(f"Packaged Geneva 1587 into {db_path}")
 
@@ -515,7 +566,7 @@ def package_dra_1899(vpl_path, db_path):
 
     conn.executemany("INSERT INTO bible (reference, text) VALUES (?, ?)", bible_entries)
     conn.executemany("INSERT INTO bible_fts (reference, text) VALUES (?, ?)", fts_entries)
-    conn.commit()
+    finish_bible_database(conn)
     conn.close()
     print(f"Packaged Douay-Rheims 1899 into {db_path}")
 
@@ -694,7 +745,7 @@ def package_brenton_1851(vpl_path, db_path):
             fts_entries.append((ref, clean_text(text)))
     conn.executemany("INSERT INTO bible (reference, text) VALUES (?, ?)", bible_entries)
     conn.executemany("INSERT INTO bible_fts (reference, text) VALUES (?, ?)", fts_entries)
-    conn.commit()
+    finish_bible_database(conn)
     conn.close()
     print(f"Packaged Brenton English Septuagint into {db_path} ({len(bible_entries)} verses; {stats})")
     return stats
