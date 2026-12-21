@@ -17,11 +17,15 @@ import os
 import re
 import sqlite3
 import sys
+import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from safe_paths import UnsafePathError, confine_operator_path
+
 from build_wordtags import norm
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
 BV = os.path.join(HERE, "..", "runtime-data", "bible_versions")
 WORD = re.compile(r"[A-Za-zÆæ]+")
 # 1611 compounds (printed as one word or hyphenated), not run-together typos: leave as they are
@@ -42,6 +46,13 @@ def main():
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--log", default=None)
     a = ap.parse_args()
+    allowed_roots = (ROOT, tempfile.gettempdir())
+    try:
+        a.db = confine_operator_path(a.db, allowed_roots)
+        if a.log:
+            a.log = confine_operator_path(a.log, allowed_roots)
+    except UnsafePathError as error:
+        ap.error(str(error))
     kj16 = texts(a.db)
     kjv = texts(os.path.join(BV, "kjv.db"))
     gen = texts(os.path.join(BV, "gen.db"))

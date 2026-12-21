@@ -6,8 +6,21 @@ Usage: apply_gloss_fixes.py LEXICON_JSON FIXES_TSV [NUMBER ...]   (default: ever
 import json
 import re
 import sys
+import os
+import tempfile
 
-path, fixes = sys.argv[1], sys.argv[2]
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from safe_paths import UnsafePathError, confine_operator_path
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+ALLOWED_ROOTS = (ROOT, tempfile.gettempdir())
+if len(sys.argv) < 3:
+    raise SystemExit("usage: apply_gloss_fixes.py LEXICON_JSON FIXES_TSV [NUMBER ...]")
+try:
+    path = confine_operator_path(sys.argv[1], ALLOWED_ROOTS)
+    fixes = confine_operator_path(sys.argv[2], ALLOWED_ROOTS)
+except UnsafePathError as error:
+    raise SystemExit(f"refusing unsafe path: {error}") from error
 only = set(sys.argv[3:])
 rows = [
     line.rstrip("\n").split("\t")

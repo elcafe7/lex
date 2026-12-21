@@ -6,10 +6,15 @@ this number's own entry has no such name (the H4496 "Nohah" pattern: H4496 is 'r
 the base entry when neither the gloss nor its first letters appear in the dictionary entry."""
 
 import json
+import os
 import re
 import sqlite3
 import sys
+import tempfile
 from collections import defaultdict
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from safe_paths import UnsafePathError, confine_operator_path
 
 
 def letters(s):
@@ -85,7 +90,21 @@ def load_lex(rt):
 
 
 if __name__ == "__main__":
-    d, s = load_lex(sys.argv[1])
+    try:
+        runtime = confine_operator_path(
+            sys.argv[1],
+            (
+                os.path.dirname(
+                    os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+                ),
+                tempfile.gettempdir(),
+            ),
+        )
+    except (IndexError, UnsafePathError) as error:
+        raise SystemExit(
+            f"usage: gloss_check.py RUNTIME_DIR (safe path required): {error}"
+        )
+    d, s = load_lex(runtime)
     bad = check(d, s)
     for b in bad:
         print("\t".join(b))

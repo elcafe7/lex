@@ -5,6 +5,7 @@ Names that come from downloaded data (a fetched checkout's directory listing,
 JSON keys, SQLite rows) are not: resolve them and confirm they stay inside the
 source directory before opening them. See CodeQL py/path-injection, issue #9.
 """
+
 import os
 import re
 
@@ -19,6 +20,28 @@ class MissingSourceFile(UnsafePathError):
     """Raised when a confined source file simply does not exist."""
 
 
+def confine_operator_path(path, roots):
+    """Resolve a CLI path and keep it under an approved work/data root.
+
+    This lets local build tools accept explicit paths while preventing a
+    caller from turning a build invocation into arbitrary filesystem access.
+    The target may not exist yet (for example, a database being built).
+    """
+    if not isinstance(path, str) or not path or "\x00" in path:
+        raise UnsafePathError("invalid operator path")
+    resolved = os.path.realpath(path)
+    for root in roots:
+        if not isinstance(root, str) or not root:
+            continue
+        root_real = os.path.realpath(root)
+        try:
+            if os.path.commonpath((root_real, resolved)) == root_real:
+                return resolved
+        except ValueError:
+            continue
+    raise UnsafePathError("path is outside the approved work/data directories")
+
+
 def safe_source_file(base_dir, name):
     """Return the real path of regular file ``name`` inside ``base_dir``.
 
@@ -29,7 +52,11 @@ def safe_source_file(base_dir, name):
         raise UnsafePathError(f"invalid file name: {name!r}")
     if _ENCODED_TRAVERSAL.search(name):
         raise UnsafePathError(f"encoded traversal in file name: {name!r}")
-    if name.startswith(("/", "\\")) or re.match(r"^[A-Za-z]:", name) or os.path.isabs(name):
+    if (
+        name.startswith(("/", "\\"))
+        or re.match(r"^[A-Za-z]:", name)
+        or os.path.isabs(name)
+    ):
         raise UnsafePathError(f"absolute file name: {name!r}")
     if any(part == ".." for part in re.split(r"[\\/]+", name)):
         raise UnsafePathError(f"parent-directory segment in file name: {name!r}")
@@ -56,7 +83,11 @@ def safe_source_dir(base_dir, name):
         raise UnsafePathError(f"invalid directory name: {name!r}")
     if _ENCODED_TRAVERSAL.search(name):
         raise UnsafePathError(f"encoded traversal in directory name: {name!r}")
-    if name.startswith(("/", "\\")) or re.match(r"^[A-Za-z]:", name) or os.path.isabs(name):
+    if (
+        name.startswith(("/", "\\"))
+        or re.match(r"^[A-Za-z]:", name)
+        or os.path.isabs(name)
+    ):
         raise UnsafePathError(f"absolute directory name: {name!r}")
     if any(part == ".." for part in re.split(r"[\\/]+", name)):
         raise UnsafePathError(f"parent-directory segment in directory name: {name!r}")

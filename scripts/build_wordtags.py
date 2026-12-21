@@ -40,8 +40,11 @@ import os
 import re
 import sqlite3
 import sys
+import tempfile
 import time
 from collections import Counter, defaultdict
+
+from safe_paths import UnsafePathError, confine_operator_path
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -689,6 +692,21 @@ def main():
         help="also write per-edition raw alignment JSON here (review tooling)",
     )
     a = ap.parse_args()
+    editions = [edition.strip() for edition in a.editions.split(",") if edition.strip()]
+    if not editions or not set(editions) <= {"gen", "kj16", "kjv"}:
+        ap.error("--editions accepts only gen, kj16, and kjv")
+    a.editions = ",".join(editions)
+    allowed_roots = (ROOT, tempfile.gettempdir())
+    try:
+        a.cache = confine_operator_path(a.cache, allowed_roots)
+        a.out = confine_operator_path(a.out, allowed_roots)
+        a.overrides_dir = confine_operator_path(a.overrides_dir, allowed_roots)
+        if a.kjv_zip:
+            a.kjv_zip = confine_operator_path(a.kjv_zip, allowed_roots)
+        if a.json_dir:
+            a.json_dir = confine_operator_path(a.json_dir, allowed_roots)
+    except UnsafePathError as error:
+        ap.error(str(error))
     if os.path.exists(a.cache):
         K = json.load(open(a.cache))
     else:
@@ -716,7 +734,7 @@ def main():
         [(k, " ".join(sorted({n for t in v for n in t[1]}))) for k, v in K.items()],
     )
     report = {}
-    for ed in a.editions.split(","):
+    for ed in editions:
         t0 = time.time()
         res, refs = build_edition(ed, K, a.jobs)
         ovp = os.path.join(a.overrides_dir, f"overrides_{ed}.tsv")

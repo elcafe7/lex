@@ -8,12 +8,29 @@ import re
 import sqlite3
 import sys
 import os
+import tempfile
 from collections import Counter, defaultdict
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from safe_paths import UnsafePathError, confine_operator_path
+
 from build_wordtags import norm, stem, CONFIDENT
 
-src, kjvjson, lexpack, strongsdb, outdir, ed = sys.argv[1:7]
+if len(sys.argv) != 7:
+    raise SystemExit(
+        "usage: review_queue.py SOURCE_JSON KJV_JSON LEXICON_DB STRONGS_DB OUTPUT_DIR EDITION"
+    )
+root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+try:
+    src, kjvjson, lexpack, strongsdb, outdir = (
+        confine_operator_path(path, (root, tempfile.gettempdir()))
+        for path in sys.argv[1:6]
+    )
+except UnsafePathError as error:
+    raise SystemExit(f"refusing unsafe path: {error}") from error
+ed = sys.argv[6]
+if ed not in {"gen", "kj16", "kjv"}:
+    raise SystemExit("edition must be gen, kj16, or kjv")
 R = json.load(open(src))
 K = json.load(open(kjvjson))
 step = dict(
