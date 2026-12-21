@@ -2193,6 +2193,11 @@ class LexDB:
 
     def word_frequencies(self):
         """Return surface-word frequencies from the active Bible text."""
+        has_vocabulary = self.query(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='vocabulary'"
+        )
+        if has_vocabulary:
+            return Counter(dict(self.query("SELECT word, frequency FROM vocabulary")))
         counts = Counter()
         with sqlite3.connect(self.db_path) as conn:
             for (text,) in conn.execute("SELECT text FROM bible"):
@@ -2226,20 +2231,29 @@ class LexAgent:
         if prefix_res:
             self.bible_prefix = prefix_res[0][0]
 
-        # Build dynamic book mapping from the active database references
+        # Prefer the compact build-time book catalog. Older databases retain
+        # the reference scan as a backward-compatible fallback.
         self.canon_map = {}
         self.reverse_canon_map = {}
-        # 1. First, index everything actually IN the database
-        books_res = self.bible_db.query("SELECT DISTINCT reference FROM bible")
-        for (ref,) in books_res:
-            ref_body = ref.split(":", 1)[1] if ":" in ref else ref
-            ref_parts = ref_body.rsplit(":", 2)
-            if len(ref_parts) == 3:
-                db_book = ref_parts[0]
-                # Map the compact version of the DB string to itself
-                self.canon_map[re.sub(r"[^a-z0-9]+", "", db_book.lower())] = db_book
-                # Default reverse map to itself
-                self.reverse_canon_map[db_book] = db_book
+        has_book_catalog = self.bible_db.query(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='books'"
+        )
+        if has_book_catalog:
+            stored_books = [
+                row[0]
+                for row in self.bible_db.query("SELECT name FROM books ORDER BY canonical_order")
+            ]
+        else:
+            books_res = self.bible_db.query("SELECT DISTINCT reference FROM bible")
+            stored_books = []
+            for (ref,) in books_res:
+                ref_body = ref.split(":", 1)[1] if ":" in ref else ref
+                ref_parts = ref_body.rsplit(":", 2)
+                if len(ref_parts) == 3:
+                    stored_books.append(ref_parts[0])
+        for db_book in stored_books:
+            self.canon_map[re.sub(r"[^a-z0-9]+", "", db_book.lower())] = db_book
+            self.reverse_canon_map[db_book] = db_book
 
         # 2. Map all standard aliases and full names to the DB's preferred string
         # For each canonical book, find if any of its aliases are in the DB.
@@ -2513,6 +2527,9 @@ class LexAgent:
             self._bible_word_frequencies = self.bible_db.word_frequencies()
         frequencies = self._bible_word_frequencies
         vocabulary = list(frequencies)
+        has_vocabulary = self.bible_db.query(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='vocabulary'"
+        )
         corrected = []
         changes = []
         for token in tokens:
@@ -2521,19 +2538,38 @@ class LexAgent:
                 corrected.append(token)
                 continue
             max_distance = 1 if len(lowered) <= 5 else 2 if len(lowered) <= 9 else 3
-            candidates = (
-                word for word in vocabulary
-                if abs(len(word) - len(lowered)) <= max_distance
-                and word[0] == lowered[0]
-            )
+            if has_vocabulary:
+                candidate_rows = self.bible_db.query(
+                    "SELECT word, frequency FROM vocabulary WHERE length BETWEEN ? AND ?",
+                    (max(1, len(lowered) - max_distance), len(lowered) + max_distance),
+                )
+                preferred = [row for row in candidate_rows if row[0][0] == lowered[0]]
+                candidates = preferred or candidate_rows
+                candidate_items = iter(candidates)
+            else:
+                candidate_items = (
+                    (word, frequencies[word]) for word in vocabulary
+                    if abs(len(word) - len(lowered)) <= max_distance
+                    and word[0] == lowered[0]
+                )
             best = None
-            for candidate in candidates:
+            for candidate, frequency in candidate_items:
                 distance = self.edit_distance(lowered, candidate)
                 if distance > max_distance:
                     continue
-                score = (distance, -frequencies[candidate], candidate)
+                score = (distance, -frequency, candidate)
                 if best is None or score < best[0]:
                     best = (score, candidate)
+            if best is None and has_vocabulary and preferred:
+                # A first-letter typo can leave same-initial candidates inside
+                # the length window but outside the edit-distance threshold.
+                for candidate, frequency in candidate_rows:
+                    distance = self.edit_distance(lowered, candidate)
+                    if distance > max_distance:
+                        continue
+                    score = (distance, -frequency, candidate)
+                    if best is None or score < best[0]:
+                        best = (score, candidate)
             replacement = best[1] if best else token
             corrected.append(replacement)
             if replacement != token:
