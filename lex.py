@@ -12,6 +12,7 @@ import os
 import sys
 import re
 import json
+import zlib
 import unicodedata
 import argparse
 import difflib
@@ -1096,6 +1097,7 @@ COMMENTARY_SOURCES = (
 INTERLINEAR_PATH = get_lex_path("esv-data/data/esv/esv-interlinear.json")
 INTERLINEAR_STRONGS_PATH = get_lex_path("esv-data/data/interlinear/strongs.json")
 WORDTAGS_DB_PATH = get_lex_path("wordtags.db")
+STEP_SOURCE_DB_PATH = get_lex_path("step-source.db")
 WORD_TOKEN_RE = re.compile(r"[A-Za-zÆæ]+")
 WORDTAG_EDITIONS = {"gen", "kj16", "kjv"}
 
@@ -1131,6 +1133,62 @@ def lookup_wordtags(edition, ref, text, path=None):
         return None
     return [(word, [] if tag == "-" else tag.split("+"), tier)
             for word, tag, tier in zip(words, tags, tiers)]
+
+
+def read_step_source_verse(ref, path=None):
+    """Read one pinned STEP Hebrew or TR Greek source verse."""
+    path = path or STEP_SOURCE_DB_PATH
+    if not os.path.isfile(path):
+        return None
+    parts = ref.split(":")
+    if len(parts) != 4:
+        return None
+    book = TSK_TO_BOOK.get(parts[1], parts[1])
+    key = f"il:src:{book}:{parts[2]}:{parts[3]}"
+    conn = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+    try:
+        row = conn.execute(
+            "SELECT language, corpus, source_ref, tokens_zlib FROM source_verses WHERE key=?", (key,)
+        ).fetchone()
+    finally:
+        conn.close()
+    if not row:
+        return None
+    return {
+        "language": row[0], "corpus": row[1], "source_ref": row[2],
+        "tokens": json.loads(zlib.decompress(row[3]).decode("utf-8")),
+    }
+
+
+def project_step_tokens(tagged, source):
+    """Attach STEP surface forms to English Strong tags by lexical ID.
+
+    CrossWire supplies the English-side association; STEP supplies the actual
+    Greek/Hebrew form. These are displayed as projected lexical matches, never
+    as an exact alignment to the selected English edition.
+    """
+    if not source:
+        return [([word], tuple(numbers), tier, []) for word, numbers, tier in tagged]
+    queues = {}
+    for token in source["tokens"]:
+        if token.get("strongs"):
+            queues.setdefault(token["strongs"], []).append(token)
+    groups = []
+    for word, numbers, tier in tagged:
+        signature = tuple(numbers)
+        if groups and groups[-1][1] == signature and signature:
+            groups[-1][0].append(word)
+        else:
+            groups.append(([word], signature, tier, []))
+    projected = []
+    for words, numbers, tier, _matched in groups:
+        matched = []
+        for number in numbers:
+            queue = queues.get(number, [])
+            if queue:
+                matched.append(queue.pop(0))
+        projected.append((words, numbers, tier, matched))
+    return projected
 
 
 STEP_GREEK_PATH = get_lex_path("theolog-ai/data/biblical-languages/stepbible-lexicons/tbesg-greek.json")
@@ -5142,8 +5200,11 @@ text from the active Bible version when available.
         return lookup_wordtags(parts["version"], db_ref, rows[0][0]) if rows else None
 
     def render_wordtag_table(self, db_ref, tagged, title=None):
+        source = read_step_source_verse(db_ref)
+        projected = project_step_tokens(tagged, source)
         table = Table(box=box.SIMPLE, show_header=True, header_style="bold", expand=True)
         table.add_column("Word", style="text", overflow="fold", ratio=2)
+        table.add_column("Greek / Hebrew · STEP", style="interlinear.translit", overflow="fold", ratio=2)
         table.add_column("Strong's", style="interlinear.strongs", overflow="fold", ratio=2)
         narrow = console.width < 88
         if not narrow:
@@ -5152,7 +5213,8 @@ text from the active Bible version when available.
         if not narrow:
             table.add_column("Translit", style="interlinear.translit", overflow="fold", ratio=2)
         lexicon_cache = {}
-        for word, numbers, _tier in tagged:
+        for words, numbers, _tier, source_tokens in projected:
+            word = " ".join(words)
             lemmas, glosses, translits = [], [], []
             for number in numbers:
                 if number not in lexicon_cache:
@@ -5170,7 +5232,12 @@ text from the active Bible version when available.
                     glosses.append(gloss)
                 if translit:
                     translits.append(translit)
-            cells = [word, " ".join(numbers)]
+            source_lines = []
+            for token in source_tokens or []:
+                surface = token.get("surface") or ""
+                translit = token.get("translit") or ""
+                source_lines.append(surface + (f"\n{translit}" if translit else ""))
+            cells = [word, " · ".join(source_lines), " ".join(numbers)]
             if not narrow:
                 cells.append("; ".join(lemmas))
             cells.append("; ".join(glosses))
@@ -5179,11 +5246,17 @@ text from the active Bible version when available.
             table.add_row(*cells)
         name = BIBLE_VERSIONS.get(self.bible_prefix, {}).get("name", self.bible_prefix.upper())
         title = title or f"🔤 Word Study: {self.format_display_ref(db_ref)} ({name})"
-        note = Text(
-            "Strong's word tags are from CrossWire's KJV module and projected onto this edition. "
-            "They link English words to lexicon entries; they are not a complete Greek/Hebrew text or morphology layer.",
-            style="dim",
-        )
+        if source:
+            note = Text(
+                f"Source forms and transliteration: STEPBible {source['corpus']} (CC BY 4.0). "
+                "Strong's links are projected from CrossWire's KJV tags onto this edition; "
+                "they do not establish exact word order or translation alignment.", style="dim",
+            )
+        else:
+            note = Text(
+                "STEP source forms are not installed for this verse. Strong's tags are projected "
+                "from CrossWire's KJV module onto this edition.", style="dim",
+            )
         console.print(Panel(Group(table, note), title=title, border_style="ui.border"))
 
     def display_wordtag_study(self, db_ref, parts, actions=None, context=True):
@@ -7858,21 +7931,38 @@ def json_study_verse(agent, query):
         language = "Greek" if any(
             number.startswith("G") for _word, numbers, _tier in tagged for number in numbers
         ) else "Hebrew / Aramaic"
+        source = read_step_source_verse(db_ref)
+        source_tokens = project_step_tokens(tagged, source)
         item["source"] = {
             "base": "CrossWire KJV Strong's word tags",
-            "source_key": db_ref,
+            "original_language_corpus": source["corpus"] if source else None,
+            "source_key": source["source_ref"] if source else db_ref,
             "confidence": "proxy",
             "warning": (
-                "Strong's links are aligned to the selected edition's English words and projected from "
-                "CrossWire's KJV tagging. This is not a complete Greek/Hebrew source text or morphology layer."
+                "Greek/Hebrew forms come from STEPBible; English Strong's links are projected from "
+                "CrossWire's KJV tagging onto the selected edition. This is not an exact translation alignment."
             ),
-            "language": language,
+            "language": (source["language"].title() if source else language),
         }
+        # Keep the established proxy-mode `source_text` null contract; expose
+        # the newly available STEP verse in additive, provenance-specific keys.
         item["source_text"] = None
         item["source_translit"] = None
+        item["original_language_text"] = (
+            " ".join(token["surface"] for token in source["tokens"]) if source else None
+        )
+        item["original_language_translit"] = (
+            " ".join(token["translit"] or "" for token in source["tokens"]).strip() if source else None
+        )
         tokens = []
         lexicon_cache = {}
+        source_by_position = {}
+        position = 1
+        for words, _numbers, _tier, matched in source_tokens:
+            source_by_position[position] = matched
+            position += len(words)
         for position, (word, numbers, _tier) in enumerate(tagged, start=1):
+            source_match = source_by_position.get(position, [])
             codes = json_strongs_codes(" ".join(numbers))
             glosses, lemmas, translits = [], [], []
             for number in codes:
@@ -7898,10 +7988,10 @@ def json_study_verse(agent, query):
                 "gloss": "; ".join(glosses) or None,
                 "lemma": "; ".join(lemmas) or None,
                 "lemma_translit": "; ".join(translits) or None,
-                "surface": None,
-                "translit": None,
-                "morph": None,
-                "source_order": None,
+                "surface": " ".join(token["surface"] for token in source_match) or None if source_match else None,
+                "translit": " ".join(token["translit"] or "" for token in source_match).strip() or None if source_match else None,
+                "morph": "; ".join(token["morph"] or "" for token in source_match).strip() or None if source_match else None,
+                "source_order": [token["source_order"] for token in source_match] if source_match else None,
                 "confidence": "proxy" if codes else "untagged",
             })
         item["tokens"] = tokens
