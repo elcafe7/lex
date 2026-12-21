@@ -1936,13 +1936,13 @@ def detect_terminal_theme():
 
     return "dark"
 
-def resolve_theme_mode(raw_argv):
+def resolve_theme_mode(raw_argv, detect_terminal=True):
     if "-light" in raw_argv:
         return "light"
     if "-dark" in raw_argv:
         return "dark"
     if "-auto" in raw_argv:
-        return detect_terminal_theme()
+        return detect_terminal_theme() if detect_terminal else "dark"
 
     env_theme = os.environ.get("LEX_THEME", "").strip().lower()
     if env_theme in {"light", "dark"}:
@@ -1952,7 +1952,7 @@ def resolve_theme_mode(raw_argv):
     if saved_theme in {"light", "dark"}:
         return saved_theme
 
-    return detect_terminal_theme()
+    return detect_terminal_theme() if detect_terminal else "dark"
 
 def has_theme_override(raw_argv):
     if "-auto" in raw_argv:
@@ -2035,7 +2035,7 @@ def build_theme(theme_mode):
         "interlinear.translit": translit_style,
     })
 
-ACTIVE_THEME_MODE = resolve_theme_mode(sys.argv[1:])
+ACTIVE_THEME_MODE = "dark"
 custom_theme = build_theme(ACTIVE_THEME_MODE)
 console_base_style = "rgb(31,31,31) on rgb(249,247,242)" if ACTIVE_THEME_MODE == "light" else "grey93 on grey11"
 
@@ -2127,16 +2127,33 @@ def ask(label, default="q", **kwargs):
         raise SystemExit(0)
 
 
-console = Console(
-    color_system="256",
-    theme=custom_theme,
-    style=console_base_style,
-    no_color=resolve_no_color(sys.argv[1:]),
-    width=detect_console_width(),
-    height=detect_console_height(),
-    file=BackgroundFillWriter(sys.stdout, line_fill_sequence()),
-    emoji=True,
-)
+def build_console():
+    return Console(
+        color_system="256",
+        theme=custom_theme,
+        style=console_base_style,
+        no_color=resolve_no_color(sys.argv[1:]),
+        width=detect_console_width(),
+        height=detect_console_height(),
+        file=BackgroundFillWriter(sys.stdout, line_fill_sequence()),
+        emoji=True,
+    )
+
+
+console = build_console()
+
+
+def initialize_presentation(raw_argv, detect_terminal=True):
+    """Resolve terminal appearance only for commands that render to a person."""
+    global ACTIVE_THEME_MODE, custom_theme, console_base_style, console
+    ACTIVE_THEME_MODE = resolve_theme_mode(raw_argv, detect_terminal=detect_terminal)
+    custom_theme = build_theme(ACTIVE_THEME_MODE)
+    console_base_style = (
+        "rgb(31,31,31) on rgb(249,247,242)"
+        if ACTIVE_THEME_MODE == "light"
+        else "grey93 on grey11"
+    )
+    console = build_console()
 
 def fill_terminal_row(text, style="text"):
     rendered = Text(text, style=style)
@@ -8301,9 +8318,12 @@ def plain_text(rendered):
 
 def run_plain_cli(raw_argv):
     """Entry point for `lex --plain ...`: run main() into a buffer, print plain text."""
-    global console, FORCE_NON_INTERACTIVE, PLAIN_MODE
+    global ACTIVE_THEME_MODE, custom_theme, console, FORCE_NON_INTERACTIVE, PLAIN_MODE
     PLAIN_MODE = True
     FORCE_NON_INTERACTIVE = True
+    plain_argv = strip_plain_flags(raw_argv)
+    ACTIVE_THEME_MODE = resolve_theme_mode(plain_argv, detect_terminal=False)
+    custom_theme = build_theme(ACTIVE_THEME_MODE)
     buffer = io.StringIO()
     try:
         width = int(os.environ.get("COLUMNS", "")) if os.environ.get("COLUMNS", "").isdigit() else 100
@@ -8313,7 +8333,7 @@ def run_plain_cli(raw_argv):
         file=buffer, theme=custom_theme, no_color=True, color_system=None, width=max(40, width),
         emoji=False, highlight=False, force_terminal=False, force_interactive=False,
     )
-    sys.argv = [sys.argv[0]] + strip_plain_flags(raw_argv)
+    sys.argv = [sys.argv[0]] + plain_argv
     code = 0
     try:
         main()
@@ -8692,6 +8712,14 @@ def main():
         clear_theme_preference()
     elif args.theme_mode:
         save_theme_preference(args.theme_mode)
+
+    if not PLAIN_MODE:
+        interactive_terminal = False
+        try:
+            interactive_terminal = sys.stdout.isatty() and stdin_is_interactive()
+        except (AttributeError, OSError, ValueError):
+            pass
+        initialize_presentation(raw_argv, detect_terminal=interactive_terminal)
 
     # Initialize Update Manager and ensure data exists
     manager = LexUpdateManager(console, data_dir=DATA_DIR)
