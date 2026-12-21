@@ -7,6 +7,7 @@ and traversal of the Christian tradition.
 Supports multiple Bible versions, interlinear study, global FTS5 search,
 historical creeds/confessions, and manifest-driven auto-updates.
 """
+import atexit
 import sqlite3
 import os
 import sys
@@ -40,8 +41,9 @@ from rich.rule import Rule
 from rich.markup import escape as rich_escape
 
 import urllib.request
-from urllib.parse import urlparse
+from urllib.parse import quote, urlparse
 import hashlib
+import weakref
 
 
 ANGLE_TAG_NAME = re.compile(r"[A-Za-z][A-Za-z0-9]*")
@@ -2181,23 +2183,78 @@ def study_lexicon_text(lemma, details):
 # ---------------------------------------------------------------------------
 # Database and application coordinator
 # ---------------------------------------------------------------------------
+_OPEN_LEX_DBS = weakref.WeakSet()
+
+
+def close_open_lex_dbs():
+    """Close remaining command-scoped connections during process shutdown."""
+    for db in tuple(_OPEN_LEX_DBS):
+        db.close()
+
+
+atexit.register(close_open_lex_dbs)
+
+
 class LexDB:
     def __init__(self, db_path):
         self.db_path = db_path
+        self._conn = None
+        _OPEN_LEX_DBS.add(self)
+
+    @property
+    def conn(self):
+        """Open one read-only connection on first use and reuse it thereafter."""
+        if self._conn is None:
+            if self.db_path == ":memory:" or str(self.db_path).startswith("file:"):
+                self._conn = sqlite3.connect(self.db_path)
+            else:
+                path = quote(os.path.abspath(self.db_path))
+                self._conn = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+        return self._conn
 
     def query(self, sql, params=()):
-        with sqlite3.connect(self.db_path) as conn:
-            cursor = conn.cursor()
-            cursor.execute(sql, params)
-            return cursor.fetchall()
+        return self.conn.execute(sql, params).fetchall()
+
+    def query_one(self, sql, params=()):
+        return self.conn.execute(sql, params).fetchone()
+
+    def query_scalar(self, sql, params=(), default=None):
+        row = self.query_one(sql, params)
+        return row[0] if row else default
+
+    def query_iter(self, sql, params=()):
+        """Yield rows without materializing the result set, then release cursor."""
+        cursor = self.conn.execute(sql, params)
+        try:
+            yield from cursor
+        finally:
+            cursor.close()
+
+    def close(self):
+        if self._conn is not None:
+            self._conn.close()
+            self._conn = None
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, _exc_type, _exc_value, _traceback):
+        self.close()
 
     def word_frequencies(self):
         """Return surface-word frequencies from the active Bible text."""
         counts = Counter()
-        with sqlite3.connect(self.db_path) as conn:
-            for (text,) in conn.execute("SELECT text FROM bible"):
-                counts.update(re.findall(r"[A-Za-z]+(?:'[A-Za-z]+)?", text.lower()))
+        for (text,) in self.query_iter("SELECT text FROM bible"):
+            counts.update(re.findall(r"[A-Za-z]+(?:'[A-Za-z]+)?", text.lower()))
         return counts
+
+    def __del__(self):
+        # LexDB instances are command-scoped. Close eagerly when the owning
+        # command releases them, including early SystemExit paths.
+        try:
+            self.close()
+        except Exception:
+            pass
 
 class LexAgent:
     # LexAgent owns all local data access and terminal rendering. The CLI parser
