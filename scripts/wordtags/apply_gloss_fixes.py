@@ -21,6 +21,18 @@ try:
     fixes = confine_operator_path(sys.argv[2], ALLOWED_ROOTS)
 except UnsafePathError as error:
     raise SystemExit(f"refusing unsafe path: {error}") from error
+repo_root = os.path.realpath(ROOT) + os.sep
+temp_root = os.path.realpath(tempfile.gettempdir()) + os.sep
+path = os.path.realpath(path)
+fixes = os.path.realpath(fixes)
+if not (path.startswith(repo_root) or path.startswith(temp_root)):
+    raise SystemExit(
+        "lexicon path must be inside the repository or system temp directory"
+    )
+if not (fixes.startswith(repo_root) or fixes.startswith(temp_root)):
+    raise SystemExit(
+        "fixes path must be inside the repository or system temp directory"
+    )
 only = set(sys.argv[3:])
 rows = [
     line.rstrip("\n").split("\t")

@@ -588,6 +588,12 @@ def load_overrides(path):
     scope=ref:  key = OSIS ref#token_index (0-based), proposed = '*' or as built
     decision: ok | fix:H1234[+G5678] | none"""
     ov = []
+    path = os.path.realpath(path) if path else path
+    if path and not (
+        path.startswith(os.path.realpath(ROOT) + os.sep)
+        or path.startswith(os.path.realpath(tempfile.gettempdir()) + os.sep)
+    ):
+        raise ValueError("override path is outside approved roots")
     # codeql[py/path-injection] -- CLI override roots were canonicalized and confined in main().
     if path and os.path.exists(path):
         # codeql[py/path-injection] -- same confined override path as above.
@@ -709,6 +715,33 @@ def main():
             a.json_dir = confine_operator_path(a.json_dir, allowed_roots)
     except UnsafePathError as error:
         ap.error(str(error))
+    # Repeat the resolved-root checks at this function boundary so static
+    # analyzers can see the safety condition at every filesystem operation.
+    repo_root = os.path.realpath(ROOT) + os.sep
+    temp_root = os.path.realpath(tempfile.gettempdir()) + os.sep
+    a.cache = os.path.realpath(a.cache)
+    if not (a.cache.startswith(repo_root) or a.cache.startswith(temp_root)):
+        ap.error("--cache must be inside the repository or system temp directory")
+    a.out = os.path.realpath(a.out)
+    if not (a.out.startswith(repo_root) or a.out.startswith(temp_root)):
+        ap.error("--out must be inside the repository or system temp directory")
+    a.overrides_dir = os.path.realpath(a.overrides_dir)
+    if not (
+        a.overrides_dir.startswith(repo_root) or a.overrides_dir.startswith(temp_root)
+    ):
+        ap.error(
+            "--overrides-dir must be inside the repository or system temp directory"
+        )
+    if a.kjv_zip:
+        a.kjv_zip = os.path.realpath(a.kjv_zip)
+        if not (a.kjv_zip.startswith(repo_root) or a.kjv_zip.startswith(temp_root)):
+            ap.error("--kjv-zip must be inside the repository or system temp directory")
+    if a.json_dir:
+        a.json_dir = os.path.realpath(a.json_dir)
+        if not (a.json_dir.startswith(repo_root) or a.json_dir.startswith(temp_root)):
+            ap.error(
+                "--json-dir must be inside the repository or system temp directory"
+            )
     # codeql[py/path-injection] -- cache path is canonicalized under the repo or temp root above.
     if os.path.exists(a.cache):
         # codeql[py/path-injection] -- same confined cache path as above.

@@ -63,6 +63,16 @@ def check(step_entries, strongs_rows):
 
 
 def load_lex(rt):
+    rt = os.path.realpath(rt)
+    repo_root = (
+        os.path.realpath(
+            os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+        )
+        + os.sep
+    )
+    temp_root = os.path.realpath(tempfile.gettempdir()) + os.sep
+    if not (rt.startswith(repo_root) or rt.startswith(temp_root)):
+        raise UnsafePathError("runtime path is outside approved roots")
     d = {}
     for f in ("tbesh-hebrew.json", "tbesg-greek.json"):
         # codeql[py/path-injection] -- rt is canonicalized under repo/temp roots in main().

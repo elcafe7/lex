@@ -53,6 +53,15 @@ def main():
             a.log = confine_operator_path(a.log, allowed_roots)
     except UnsafePathError as error:
         ap.error(str(error))
+    repo_root = os.path.realpath(ROOT) + os.sep
+    temp_root = os.path.realpath(tempfile.gettempdir()) + os.sep
+    a.db = os.path.realpath(a.db)
+    if not (a.db.startswith(repo_root) or a.db.startswith(temp_root)):
+        ap.error("--db must be inside the repository or system temp directory")
+    if a.log:
+        a.log = os.path.realpath(a.log)
+        if not (a.log.startswith(repo_root) or a.log.startswith(temp_root)):
+            ap.error("--log must be inside the repository or system temp directory")
     kj16 = texts(a.db)
     kjv = texts(os.path.join(BV, "kjv.db"))
     gen = texts(os.path.join(BV, "gen.db"))

@@ -28,6 +28,31 @@ try:
     )
 except UnsafePathError as error:
     raise SystemExit(f"refusing unsafe path: {error}") from error
+repo_root = os.path.realpath(root) + os.sep
+temp_root = os.path.realpath(tempfile.gettempdir()) + os.sep
+src = os.path.realpath(src)
+if not (src.startswith(repo_root) or src.startswith(temp_root)):
+    raise SystemExit(
+        "source JSON must be inside the repository or system temp directory"
+    )
+kjvjson = os.path.realpath(kjvjson)
+if not (kjvjson.startswith(repo_root) or kjvjson.startswith(temp_root)):
+    raise SystemExit("KJV JSON must be inside the repository or system temp directory")
+lexpack = os.path.realpath(lexpack)
+if not (lexpack.startswith(repo_root) or lexpack.startswith(temp_root)):
+    raise SystemExit(
+        "lexicon DB must be inside the repository or system temp directory"
+    )
+strongsdb = os.path.realpath(strongsdb)
+if not (strongsdb.startswith(repo_root) or strongsdb.startswith(temp_root)):
+    raise SystemExit(
+        "Strong's DB must be inside the repository or system temp directory"
+    )
+outdir = os.path.realpath(outdir)
+if not (outdir.startswith(repo_root) or outdir.startswith(temp_root)):
+    raise SystemExit(
+        "output directory must be inside the repository or system temp directory"
+    )
 ed = sys.argv[6]
 if ed not in {"gen", "kj16", "kjv"}:
     raise SystemExit("edition must be gen, kj16, or kjv")
