@@ -8,6 +8,7 @@ absolute paths, NUL bytes, and symlinks that escape the base.
 
 Run: python3 -m unittest discover -s tests
 """
+
 import hashlib
 import importlib.util
 import io
@@ -83,7 +84,10 @@ class TempDirs(unittest.TestCase):
 class SafeJoinTest(TempDirs):
     def test_good_relative_path_stays_inside(self):
         path = LEXMOD.safe_join(self.base, "witnesses/verses/john/john-3-16.json")
-        self.assertEqual(path, os.path.join(self.base, "witnesses", "verses", "john", "john-3-16.json"))
+        self.assertEqual(
+            path,
+            os.path.join(self.base, "witnesses", "verses", "john", "john-3-16.json"),
+        )
 
     def test_attacks_are_rejected(self):
         for attack in ATTACKS:
@@ -99,22 +103,40 @@ class SafeJoinTest(TempDirs):
     def test_symlink_inside_base_is_allowed(self):
         os.makedirs(os.path.join(self.base, "real"))
         os.symlink(os.path.join(self.base, "real"), os.path.join(self.base, "alias"))
-        self.assertEqual(LEXMOD.safe_join(self.base, "alias/x.json"), os.path.join(self.base, "real", "x.json"))
+        self.assertEqual(
+            LEXMOD.safe_join(self.base, "alias/x.json"),
+            os.path.join(self.base, "real", "x.json"),
+        )
 
     def test_sibling_prefix_is_not_inside(self):
         os.makedirs(self.base + "-evil")
         with self.assertRaises(LEXMOD.UnsafePathError):
-            LEXMOD.confine_path(os.path.join(self.base + "-evil", "x.json"), (self.base,))
+            LEXMOD.confine_path(
+                os.path.join(self.base + "-evil", "x.json"), (self.base,)
+            )
 
     def test_confine_path_excludes_the_root_itself(self):
         with self.assertRaises(LEXMOD.UnsafePathError):
             LEXMOD.confine_path(self.base, (self.base,))
 
     def test_manuscript_asset_shape(self):
-        self.assertTrue(LEXMOD.is_manuscript_asset_path("witnesses/manuscripts/10066.json"))
-        self.assertTrue(LEXMOD.is_manuscript_asset_path("witnesses-profiles-manifest.json"))
-        for bad in ("../x.json", "witnesses/../x.json", "/x.json", "witnesses//x.json", ".x.json",
-                    "witnesses/x.txt", "witnesses/x y.json", "witnesses/\u00e9.json", "0" + ".0" * 5000 + ".json"):
+        self.assertTrue(
+            LEXMOD.is_manuscript_asset_path("witnesses/manuscripts/10066.json")
+        )
+        self.assertTrue(
+            LEXMOD.is_manuscript_asset_path("witnesses-profiles-manifest.json")
+        )
+        for bad in (
+            "../x.json",
+            "witnesses/../x.json",
+            "/x.json",
+            "witnesses//x.json",
+            ".x.json",
+            "witnesses/x.txt",
+            "witnesses/x y.json",
+            "witnesses/\u00e9.json",
+            "0" + ".0" * 5000 + ".json",
+        ):
             with self.subTest(bad=bad[:40]):
                 self.assertFalse(LEXMOD.is_manuscript_asset_path(bad))
 
@@ -127,15 +149,19 @@ class UpdateManifestTest(TempDirs):
     """A malicious `lex --update` manifest cannot write outside runtime-data."""
 
     def manager(self, assets):
-        console = Console(record=True, width=120, theme=LEXMOD.custom_theme, file=io.StringIO())
+        console = Console(
+            record=True, width=120, theme=LEXMOD.custom_theme, file=io.StringIO()
+        )
         mgr = LEXMOD.LexUpdateManager(console, data_dir=self.base)
         mgr.fetch_remote_manifest = lambda: {"version": "9.9.9", "assets": assets}
         return mgr
 
     def test_resolve_asset_path_accepts_normal_assets(self):
         mgr = self.manager({})
-        self.assertEqual(mgr.resolve_asset_path("runtime-data/bible_versions/kjv.db"),
-                         os.path.join(self.base, "bible_versions", "kjv.db"))
+        self.assertEqual(
+            mgr.resolve_asset_path("runtime-data/bible_versions/kjv.db"),
+            os.path.join(self.base, "bible_versions", "kjv.db"),
+        )
 
     def test_resolve_asset_path_rejects_attacks(self):
         mgr = self.manager({})
@@ -158,7 +184,9 @@ class UpdateManifestTest(TempDirs):
             "runtime-data/ok.db": info,
         }
         mgr = self.manager(assets)
-        with mock.patch.object(LEXMOD, "open_trusted_https", lambda url, **kw: FakeResponse(payload)):
+        with mock.patch.object(
+            LEXMOD, "open_trusted_https", lambda url, **kw: FakeResponse(payload)
+        ):
             self.assertTrue(mgr.perform_update())
         self.assertEqual(sorted(os.listdir(self.outside)), ["secret.json"])
         with open(os.path.join(self.base, "ok.db"), "rb") as fh:
@@ -176,12 +204,16 @@ class ManuscriptAssetTest(TempDirs):
             mock.patch.object(LEXMOD, "DATA_DIR", self.base),
             mock.patch.object(LEXMOD, "RUNTIME_DATA_DIR", self.base),
             mock.patch.object(LEXMOD, "MANUSCRIPT_CACHE_DIR", self.cache),
-            mock.patch.object(LEXMOD, "HISTORICAL_DOCS_DIR", os.path.join(self.base, "docs")),
+            mock.patch.object(
+                LEXMOD, "HISTORICAL_DOCS_DIR", os.path.join(self.base, "docs")
+            ),
         ]
         for patch in self.patches:
             patch.start()
         self.agent = types.SimpleNamespace()
-        self.agent.load_json_file = lambda path: LEXMOD.LexAgent.load_json_file(self.agent, path)
+        self.agent.load_json_file = lambda path: LEXMOD.LexAgent.load_json_file(
+            self.agent, path
+        )
 
     def tearDown(self):
         for patch in self.patches:
@@ -191,19 +223,28 @@ class ManuscriptAssetTest(TempDirs):
     def load(self, relative_path):
         def no_network(*args, **kwargs):
             raise AssertionError("unsafe manuscript path reached the network")
+
         with mock.patch.object(LEXMOD, "open_trusted_https", no_network):
             return LEXMOD.LexAgent.load_manuscript_asset(self.agent, relative_path)
 
     def test_bundled_asset_loads(self):
         os.makedirs(os.path.join(self.base, "witnesses", "manuscripts"))
-        with open(os.path.join(self.base, "witnesses", "manuscripts", "10001.json"), "w") as fh:
+        with open(
+            os.path.join(self.base, "witnesses", "manuscripts", "10001.json"), "w"
+        ) as fh:
             fh.write('{"id": "P66"}')
         self.assertEqual(self.load("witnesses/manuscripts/10001.json"), {"id": "P66"})
 
     def test_attacks_return_none_without_fetching(self):
         os.symlink(self.outside, os.path.join(self.base, "link"))
-        for attack in ATTACKS + ["../outside/secret.json", "witnesses/../../outside/secret.json",
-                                 "witnesses/.hidden.json", "witnesses/x.txt", None, 42]:
+        for attack in ATTACKS + [
+            "../outside/secret.json",
+            "witnesses/../../outside/secret.json",
+            "witnesses/.hidden.json",
+            "witnesses/x.txt",
+            None,
+            42,
+        ]:
             with self.subTest(attack=attack):
                 self.assertIsNone(self.load(attack))
 
@@ -213,19 +254,32 @@ class ManuscriptAssetTest(TempDirs):
         self.assertIsNone(self.load("witnesses/secret.json"))
 
     def test_load_json_file_refuses_outside_and_symlinked_paths(self):
-        os.symlink(os.path.join(self.outside, "secret.json"), os.path.join(self.base, "leak.json"))
-        self.assertIsNone(self.agent.load_json_file(os.path.join(self.outside, "secret.json")))
-        self.assertIsNone(self.agent.load_json_file(os.path.join(self.base, "leak.json")))
-        self.assertIsNone(self.agent.load_json_file(os.path.join(self.base, "..", "outside", "secret.json")))
+        os.symlink(
+            os.path.join(self.outside, "secret.json"),
+            os.path.join(self.base, "leak.json"),
+        )
+        self.assertIsNone(
+            self.agent.load_json_file(os.path.join(self.outside, "secret.json"))
+        )
+        self.assertIsNone(
+            self.agent.load_json_file(os.path.join(self.base, "leak.json"))
+        )
+        self.assertIsNone(
+            self.agent.load_json_file(
+                os.path.join(self.base, "..", "outside", "secret.json")
+            )
+        )
 
 
 class OpenExportTest(TempDirs):
     def run_open(self, path):
         agent = types.SimpleNamespace(search_export_dir=lambda: self.base)
-        with mock.patch.object(LEXMOD.sys, "platform", "linux"), \
-                mock.patch.object(LEXMOD.shutil, "which", lambda name: "/usr/bin/" + name), \
-                mock.patch.object(LEXMOD.subprocess, "Popen") as popen, \
-                mock.patch.object(LEXMOD, "console", Console(file=io.StringIO())):
+        with (
+            mock.patch.object(LEXMOD.sys, "platform", "linux"),
+            mock.patch.object(LEXMOD.shutil, "which", lambda name: "/usr/bin/" + name),
+            mock.patch.object(LEXMOD.subprocess, "Popen") as popen,
+            mock.patch.object(LEXMOD, "console", Console(file=io.StringIO())),
+        ):
             LEXMOD.LexAgent.open_export(agent, path)
         return popen
 
@@ -240,11 +294,13 @@ class OpenExportTest(TempDirs):
 
     def test_paths_outside_exports_are_refused(self):
         os.symlink(self.outside, os.path.join(self.base, "link"))
-        for path in (os.path.join(self.outside, "secret.json"),
-                     os.path.join(self.base, "..", "outside", "secret.json"),
-                     os.path.join(self.base, "link", "secret.json"),
-                     self.base + "-evil/x.pdf",
-                     os.path.join(self.base, "a\x00b")):
+        for path in (
+            os.path.join(self.outside, "secret.json"),
+            os.path.join(self.base, "..", "outside", "secret.json"),
+            os.path.join(self.base, "link", "secret.json"),
+            self.base + "-evil/x.pdf",
+            os.path.join(self.base, "a\x00b"),
+        ):
             with self.subTest(path=path):
                 self.assertFalse(self.run_open(path).called)
 
@@ -261,8 +317,14 @@ class FontPathTest(TempDirs):
         os.symlink(outside_font, os.path.join(self.base, "Link.ttf"))
         not_font = os.path.join(self.base, "secret.json")
         open(not_font, "w").close()
-        for candidate in (outside_font, os.path.join(self.base, "Link.ttf"), not_font,
-                          os.path.join(self.base, "..", "outside", "Font.ttf"), None, ""):
+        for candidate in (
+            outside_font,
+            os.path.join(self.base, "Link.ttf"),
+            not_font,
+            os.path.join(self.base, "..", "outside", "Font.ttf"),
+            None,
+            "",
+        ):
             with self.subTest(candidate=candidate):
                 self.assertIsNone(LEXMOD.trusted_font_path(candidate, (self.base,)))
 
@@ -270,13 +332,26 @@ class FontPathTest(TempDirs):
 class ScriptSourceFileTest(TempDirs):
     """Names from a downloaded checkout's listing (scripts/package_bible.py)."""
 
+    def test_operator_paths_stay_in_approved_roots(self):
+        inside = os.path.join(self.base, "build.db")
+        self.assertEqual(safe_paths.confine_operator_path(inside, (self.base,)), inside)
+        with self.assertRaises(safe_paths.UnsafePathError):
+            safe_paths.confine_operator_path(
+                os.path.join(self.outside, "secret.db"), (self.base,)
+            )
+        with self.assertRaises(safe_paths.UnsafePathError):
+            safe_paths.confine_operator_path("bad\x00path", (self.base,))
+
     def test_regular_file_inside_is_allowed(self):
         path = os.path.join(self.base, "Gen.json")
         open(path, "w").close()
         self.assertEqual(safe_paths.safe_source_file(self.base, "Gen.json"), path)
 
     def test_attacks_and_symlink_escape_are_rejected(self):
-        os.symlink(os.path.join(self.outside, "secret.json"), os.path.join(self.base, "Exo.json"))
+        os.symlink(
+            os.path.join(self.outside, "secret.json"),
+            os.path.join(self.base, "Exo.json"),
+        )
         for name in ATTACKS + ["Exo.json", "missing.json"]:
             with self.subTest(name=name):
                 with self.assertRaises(safe_paths.UnsafePathError):
@@ -288,33 +363,48 @@ class ScriptSourceFileTest(TempDirs):
 
     def test_import_lxxmorph_refuses_symlinked_source(self):
         import import_lxxmorph
+
         filename = sorted(import_lxxmorph.FILE_BOOKS)[0]
-        os.symlink(os.path.join(self.outside, "secret.json"), os.path.join(self.base, filename))
+        os.symlink(
+            os.path.join(self.outside, "secret.json"), os.path.join(self.base, filename)
+        )
         with self.assertRaises(SystemExit):
             list(import_lxxmorph.iter_rows(self.base))
 
     def test_import_lemmas_refuses_symlinked_book_and_skips_missing(self):
         import import_lxx_openscriptures_lemmas as lemmas
         import sqlite3
+
         conn = sqlite3.connect(":memory:")
         conn.execute("CREATE TABLE lxx_text (book TEXT)")
         conn.execute("CREATE TABLE lxx_lemma_strong_map (book TEXT)")
-        self.assertEqual(lemmas.import_book(conn, None, self.base, {}, "Gen")["rows"], 0)
-        os.symlink(os.path.join(self.outside, "secret.json"), os.path.join(self.base, "Gen.js"))
+        self.assertEqual(
+            lemmas.import_book(conn, None, self.base, {}, "Gen")["rows"], 0
+        )
+        os.symlink(
+            os.path.join(self.outside, "secret.json"), os.path.join(self.base, "Gen.js")
+        )
         with self.assertRaises(SystemExit):
             lemmas.import_book(conn, None, self.base, {}, "Gen")
         conn.close()
 
     def test_package_kjv_1611_skips_symlinked_book(self):
         import package_bible
-        os.symlink(os.path.join(self.outside, "secret.json"), os.path.join(self.base, "Evil.json"))
+
+        os.symlink(
+            os.path.join(self.outside, "secret.json"),
+            os.path.join(self.base, "Evil.json"),
+        )
         with open(os.path.join(self.base, "Genesis.json"), "w") as fh:
-            fh.write('{"book": "Genesis", "chapters": [{"chapter": 1, "verses": [{"verse": 1, "text": "In the beginning"}]}]}')
+            fh.write(
+                '{"book": "Genesis", "chapters": [{"chapter": 1, "verses": [{"verse": 1, "text": "In the beginning"}]}]}'
+            )
         db_path = os.path.join(self.tmp, "kj16.db")
         with mock.patch("sys.stdout", new_callable=io.StringIO) as out:
             package_bible.package_kjv_1611(self.base, db_path)
         self.assertIn("Skipping unsafe source file", out.getvalue())
         import sqlite3
+
         with sqlite3.connect(db_path) as conn:
             refs = [row[0] for row in conn.execute("SELECT reference FROM bible")]
         self.assertEqual(refs, ["kj16:Genesis:1:1"])
@@ -348,14 +438,21 @@ class LemmaSourceDirTest(TempDirs):
     def _write_lemma_checkout(self, root, lemmas_is_symlink_to=None):
         if lemmas_is_symlink_to is None:
             os.makedirs(os.path.join(root, "LxxLemmas"))
-            with open(os.path.join(root, "LxxLemmas", "Gen.js"), "w", encoding="utf-8") as fh:
-                fh.write('{"Gen.1.1": [{"key": "k1", "lemma": "\u1f00\u03c1\u03c7\u1fc6"}]}')
+            with open(
+                os.path.join(root, "LxxLemmas", "Gen.js"), "w", encoding="utf-8"
+            ) as fh:
+                fh.write(
+                    '{"Gen.1.1": [{"key": "k1", "lemma": "\u1f00\u03c1\u03c7\u1fc6"}]}'
+                )
         else:
             os.symlink(lemmas_is_symlink_to, os.path.join(root, "LxxLemmas"))
         with open(os.path.join(root, "GreekWordList.js"), "w", encoding="utf-8") as fh:
-            fh.write('greekWordList = {"k1": {"strong": "746", "def": "beginning", "pos": "N"}};\n')
+            fh.write(
+                'greekWordList = {"k1": {"strong": "746", "def": "beginning", "pos": "N"}};\n'
+            )
         bible_db = os.path.join(self.tmp, "lxx-bible.db")
         import sqlite3
+
         with sqlite3.connect(bible_db) as conn:
             conn.execute("CREATE TABLE IF NOT EXISTS bible (reference TEXT, text TEXT)")
             conn.execute("DELETE FROM bible")
@@ -367,15 +464,22 @@ class LemmaSourceDirTest(TempDirs):
 
     def _run_lemma_import(self, source, bible_db):
         import import_lxx_openscriptures_lemmas as lemmas
+
         db_path = os.path.join(self.tmp, "lxx-target.db")
         argv = [
             "import_lxx_openscriptures_lemmas.py",
             source,
-            "--db", db_path,
-            "--lxx-bible-db", bible_db,
-            "--book", "Gen",
+            "--db",
+            db_path,
+            "--lxx-bible-db",
+            bible_db,
+            "--book",
+            "Gen",
         ]
-        with mock.patch.object(sys, "argv", argv), mock.patch("sys.stdout", new_callable=io.StringIO) as out:
+        with (
+            mock.patch.object(sys, "argv", argv),
+            mock.patch("sys.stdout", new_callable=io.StringIO) as out,
+        ):
             try:
                 lemmas.main()
                 return 0, out.getvalue(), db_path
@@ -389,12 +493,15 @@ class LemmaSourceDirTest(TempDirs):
         self.assertIn("GEN:", out)
         self.assertIn("1 rows", out)
         import sqlite3
+
         with sqlite3.connect(db_path) as conn:
             rows = list(conn.execute("SELECT lemma, strong FROM lxx_text"))
         self.assertEqual(len(rows), 1)
 
     def test_import_lemmas_main_rejects_symlink_escape(self):
-        bible_db = self._write_lemma_checkout(self.base, lemmas_is_symlink_to=self.outside)
+        bible_db = self._write_lemma_checkout(
+            self.base, lemmas_is_symlink_to=self.outside
+        )
         code, out, _db_path = self._run_lemma_import(self.base, bible_db)
         self.assertNotEqual(code, 0)
         self.assertTrue(
@@ -410,7 +517,9 @@ class LemmaSourceDirTest(TempDirs):
         open(bible_db, "wb").close()
         code, _out, _db_path = self._run_lemma_import(self.base, bible_db)
         self.assertNotEqual(code, 0)
-        self.assertTrue(isinstance(code, str) and "Missing LxxLemmas" in code, msg=repr(code))
+        self.assertTrue(
+            isinstance(code, str) and "Missing LxxLemmas" in code, msg=repr(code)
+        )
 
 
 if __name__ == "__main__":

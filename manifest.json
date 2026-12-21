@@ -46,6 +46,11 @@
       "size": 118784,
       "path": "runtime-data/places.db"
     },
+    "runtime-data/step-source.db": {
+      "hash": "afc895bf3e6e4d5e74cae7cc5ff17ac90d8000029cf1ab71fd424aab5a98d9df",
+      "size": 31215616,
+      "path": "runtime-data/step-source.db"
+    },
     "runtime-data/strongs.db": {
       "hash": "e0020866adedea4b44974e03a9608bac7157f5a30de06ac5013cc0a47e2683b0",
       "size": 4059136,
@@ -55,6 +60,11 @@
       "hash": "c7a65dac2cd1d35fe57409327aff51304fb9c27f5cce8f5deb976e58f4432e53",
       "size": 23080960,
       "path": "runtime-data/strongs_refs.db"
+    },
+    "runtime-data/wordtags.db": {
+      "hash": "0acf2a5e753eaa977eab84e01b89183e9517ffb911a03aefeb893a561f49d86d",
+      "size": 21557248,
+      "path": "runtime-data/wordtags.db"
     },
     "runtime-data/bible_versions/brenton.db": {
       "hash": "27d15e1e27c7543421a3cbbfa025f609dd705e91ae62b2366962650607f69541",
@@ -77,8 +87,8 @@
       "path": "runtime-data/bible_versions/gen.db"
     },
     "runtime-data/bible_versions/kj16.db": {
-      "hash": "3fc978ce425b51264b579291391f14c428f05f598ecdcb4b8486e43d68d68f6c",
-      "size": 19255296,
+      "hash": "eecdf9f31bcbd3db31d776ac6f9e75fdd7325abf7bed57381e468b684fc40fad",
+      "size": 18432000,
       "path": "runtime-data/bible_versions/kj16.db"
     },
     "runtime-data/bible_versions/kjv.db": {
@@ -137,8 +147,8 @@
       "path": "runtime-data/theolog-ai/data/biblical-languages/stepbible-lexicons/tbesg-greek.json"
     },
     "runtime-data/theolog-ai/data/biblical-languages/stepbible-lexicons/tbesh-hebrew.json": {
-      "hash": "b8723804c0a6a710c83239197d23b30239d63d5b024a4842f71106021624f469",
-      "size": 3300721,
+      "hash": "a281e50fa29c3cb650d8401495065b7965ff8bff9563b36f7b78e92054ba21e0",
+      "size": 3300708,
       "path": "runtime-data/theolog-ai/data/biblical-languages/stepbible-lexicons/tbesh-hebrew.json"
     },
     "runtime-data/theolog-ai/data/historical-documents/39-articles.json": {

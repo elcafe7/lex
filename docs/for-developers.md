@@ -32,6 +32,7 @@ A normal checkout resolves data under `runtime-data/`. If the runtime bundle is 
 | `runtime-data/bible_versions/*.db` | Per-edition Bible text for read and search: `esv`, `kjv`, `kj16`, `nasb`, `gen` (Geneva 1599), `dra` (Douay-Rheims 1899), `lxx`, `vulg`. |
 | `runtime-data/esv-data/data/esv/esv-interlinear.json` | ESV-backed Hebrew/Greek interlinear rows. |
 | `runtime-data/esv-data/data/interlinear/strongs.json` | Interlinear Strong's metadata. |
+| `runtime-data/wordtags.db` | CrossWire KJV-module Strong's word tags for KJV 1769, KJV 1611 and Geneva 1599, with edition-specific English alignment. This is not a full original-language text/interlinear. |
 | `runtime-data/lxx.db` | In-progress LXX morphology study data. |
 | `runtime-data/cross_refs.db` | Treasury of Scripture Knowledge cross-reference graph. |
 | `runtime-data/strongs.db` | Strong's lookup data. |

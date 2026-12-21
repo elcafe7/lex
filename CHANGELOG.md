@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **Geneva/KJV word study.** `study` now follows the selected Geneva 1599,
+  KJV 1611 or KJV 1769 edition and shows its English words beside the recovered
+  CrossWire KJV Strong's word tags, STEP lemma/transliteration/gloss and existing
+  study context. `words <reference>` opens the same alignment directly. The
+  tags are explicitly identified as lexical links, not a full Greek/Hebrew text
+  or morphology layer. KJ16's 27 reviewed run-together words were split, and
+  12 Hebrew gloss corrections from the earlier work were restored. Data and
+  provenance: `runtime-data/wordtags.db`, `scripts/wordtags/`, `docs/LICENSING.md`.
 - **New: Brenton's English Septuagint (`-B brenton`, #33).** Sir Lancelot
   Brenton's 1851 English translation of the Septuagint, public domain, from
   eBible.org `eng-Brenton`: 39 Old Testament books plus the Apocrypha (Tobit,
