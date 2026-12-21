@@ -127,6 +127,8 @@ Important tables:
 
 - `bible`
 - `bible_fts`
+- `books`: edition-specific stored book names and source order, built with the Bible database.
+- `vocabulary`: surface-word frequencies used by spelling correction, built from this edition's verse text.
 
 Reference format:
 
@@ -141,6 +143,13 @@ esv:John:3:16
 ```
 
 Other shipped editions use the same schema under `runtime-data/bible_versions/`. The Douay-Rheims 1899 edition is `dra.db` with prefix `dra`. Brenton's English Septuagint (1851) is `brenton.db` with prefix `brenton` (OT plus Apocrypha, Septuagint versification; see `docs/editions/BRENTON.md`).
+
+New database builds populate `books` and `vocabulary` after verse import. Book order follows the edition's row order; names remain edition-specific so alternate canons and identifiers are preserved. Older installed databases without these tables remain readable through the legacy reference scan and runtime vocabulary builder. To add the tables to the checked-in Bible databases, run:
+
+```bash
+python3 scripts/migrate_bible_metadata.py
+python3 scripts/generate_manifest.py
+```
 
 ### `encyclopedia.db`
 
