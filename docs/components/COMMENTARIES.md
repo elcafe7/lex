@@ -5,7 +5,15 @@ order and colour:
 
 | Commentator | Database | Panel | Coverage | Source | Terms |
 |---|---|---|---|---|---|
-| Matthew Henry | `commentaries/matthew_henry.db` | blue | Whole Bible except Psalms in the current import | [lyteword/mhenry-complete](https://github.com/lyteword/mhenry-complete) | CC0 per source repository |
+| Matthew Henry | `commentaries/matthew_henry.db` | blue | All 66 books | [lyteword/mhenry-complete](https://github.com/lyteword/mhenry-complete) | CC0 per source repository |
+
+The first Henry import missed the Psalms. They were added on 2026-12-29 from
+the same source repository (`volume-3/psalms/psalm-1.md` through
+`psalm-150.md`, 490 sections: one chapter overview and 340 verse sections),
+bringing the database to 4,536 sections across all 66 books. To rebuild that
+step, download the 150 Psalm Markdown files into a directory and run
+`python3 scripts/add_henry_psalms.py PSALMS_DIR` against a database without
+Psalms rows, then `python3 scripts/generate_manifest.py`.
 | John Calvin | `commentaries/john_calvin.db` | magenta | The books Calvin wrote on | [CCEL](https://ccel.org/ccel/calvin/commentaries/commentaries.i.html) | Public domain |
 | Matthew Poole | `commentaries/matthew_poole.db` | green | All 66 books | MySword `poole.cmt.mybible` (below) | Public domain (1683-1685) |
 | John Gill | `commentaries/john_gill.db` | yellow | All 66 books | MySword `gill.cmt.mybible` (below) | Public domain (1746-1763) |
