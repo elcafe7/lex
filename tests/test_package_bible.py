@@ -82,6 +82,29 @@ class PackageDra1899Test(unittest.TestCase):
         self.assertEqual(count, bible_count)
         self.assertGreater(count, 0)
 
+    def test_builds_compact_book_catalog_in_source_order(self):
+        rows = self.conn.execute(
+            "SELECT name, canonical_name, canonical_order FROM books ORDER BY canonical_order"
+        ).fetchall()
+        self.assertEqual([row[0] for row in rows], [
+            "Genesis", "1 Samuel", "1 Kings", "Nehemiah", "Tobit", "Esther",
+            "Song of Solomon", "Wisdom", "1 Maccabees", "John", "Revelation",
+        ])
+        self.assertEqual([row[2] for row in rows], list(range(len(rows))))
+        self.assertEqual([row[0] for row in rows], [row[1] for row in rows])
+
+    def test_builds_translation_specific_spelling_vocabulary(self):
+        rows = dict(self.conn.execute("SELECT word, frequency FROM vocabulary"))
+        self.assertEqual(rows["god"], 3)
+        self.assertEqual(rows["beginning"], 1)
+        self.assertEqual(self.conn.execute(
+            "SELECT length, initial FROM vocabulary WHERE word='beginning'"
+        ).fetchone(), (9, "b"))
+        self.assertIn(
+            "vocabulary_candidates",
+            {row[0] for row in self.conn.execute("SELECT name FROM sqlite_master WHERE type='index'")},
+        )
+
 
 class PackageDra1899PathTest(unittest.TestCase):
     def test_rejects_symlink_that_escapes_source_directory(self):
