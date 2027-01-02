@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 elcafe7
+# SPDX-License-Identifier: MIT
 """Guards for scripts/build_windows.sh (Scorecard Pinned-Dependencies, alert #60).
 
 Every pip install in the Windows build helper must go through the

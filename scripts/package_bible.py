@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 elcafe7
+# SPDX-License-Identifier: MIT
 """
 Bible Packager Tool
 Converts structured Bible data (JSON, XML, CSV, VPL) into standardized SQLite

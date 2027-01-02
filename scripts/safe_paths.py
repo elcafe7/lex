@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 elcafe7
+# SPDX-License-Identifier: MIT
 """Filesystem boundary helpers for Lex developer import scripts.
 
 Paths that the operator types on the command line are trusted local input.

@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 elcafe7
+# SPDX-License-Identifier: MIT
 """Numbered, line-aligned original/English creed lines (issue #12).
 
 The four bilingual documents (Apostles', Nicene, Athanasian, Chalcedonian) are

@@ -2,6 +2,46 @@
 
 ## Unreleased
 
+## 3.0.0 — unreleased
+
+
+- **New: Matthew Henry on the Psalms (#78).** The first Henry import missed
+  the Psalms. All 150 psalms were added from the same CC0 source
+  (`lyteword/mhenry-complete`, 490 sections), so `matthew_henry.db` now covers
+  all 66 books (4,536 sections). Existing installs get the new database with
+  `lex update`.
+- **Fixed: Psalms commentary lookup (#79).** The commentary databases store
+  the book as "Psalms", but some editions spell it "Psalm" (and Geneva
+  "Ps"). `lex commentary Psalm 23` reported no notes; the lookup now also
+  tries "Psalms".
+- **Fixed: data backup cleanup for symlinked installs (#73).** After a
+  release-download update, backups of replaced data files are removed even
+  when the install folder is reached through a symlink.
+- **Fixed: review findings (#55).** `lex web` with a chapter reference now
+  says it needs a single verse instead of failing silently; historical
+  documents with invalid UTF-8 are handled; the LXX morphology downloader
+  keeps its files inside the output folder and downloads over HTTPS with a
+  size cap; the npm launcher reports exit code 1 when the Lex process is
+  killed by a signal.
+- **Faster (included pending merge of #74, #75 and #76):**
+  - #74: terminal theme detection waits until interactive output is drawn, so
+    help, version, `--json`, `--plain` and piped output skip it.
+  - #75: one read-only SQLite connection per database is reused across
+    queries instead of opening the file for every query.
+  - #76: each shipped Bible database gets a precomputed book catalog and
+    spelling vocabulary, which speeds up startup and spelling correction and
+    lets first-letter mistakes such as `govenant` correct to `covenant`.
+    Older databases keep working through the previous code path. The nine
+    Bible databases and their `manifest.json` checksums change, so
+    `lex update` downloads them.
+- **Docs and release prep:** README, npm README, user guide and docs updated
+  for 3.0 (Brenton, the four commentaries, code vs data updates) with a
+  security and trust section (VirusTotal, OpenSSF Scorecard, OSV, Bandit,
+  Gitleaks, CodeQL, zizmor, fuzzing, secret scanning).
+- **Maintenance:** unit tests with branch coverage on every PR (#61), Gemini
+  review workflow tuning (#56, #60), Scorecard publishing fix (#59), and the
+  v2.6.9 security report (#58).
+
 - **New: Brenton's English Septuagint (`-B brenton`, #33).** Sir Lancelot
   Brenton's 1851 English translation of the Septuagint, public domain, from
   eBible.org `eng-Brenton`: 39 Old Testament books plus the Apocrypha (Tobit,
@@ -21,6 +61,13 @@
   now appear for editions that spell the book "Psalm". Built by
   `scripts/build_commentary_mybible.py`; sources and checksums in
   `docs/components/COMMENTARIES.md`.
+- **One update path (#64).** `lex update`, `lex --update` and `lex -update`
+  are the same command. It updates the Lex program and its data together on
+  every kind of install (Git clone, npm launcher, release download) and prints
+  the old and new version of each. On a Git clone it fast-forwards the clone
+  and runs `./setup.sh`, and stops without changing anything if Lex's own
+  files have local edits. Files that would block the pull are moved to
+  `~/.lex_backups/` first.
 - **Friendly errors.** When a command fails, Lex says why in plain words and
   suggests the command you probably meant: close matches for misspelt flags
   (one or two dashes, help aliases included), commands, book names and `-B`

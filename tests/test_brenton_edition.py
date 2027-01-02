@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 elcafe7
+# SPDX-License-Identifier: MIT
 """Brenton's English Septuagint (1851) edition, `-B brenton` (issue #33).
 
 Packager tests use a small VPL fixture shaped like eBible.org eng-Brenton.

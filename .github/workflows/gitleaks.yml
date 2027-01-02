@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 elcafe7
+# SPDX-License-Identifier: MIT
 # Secret scan for Lex with the gitleaks CLI (MIT; not the licensed
 # gitleaks-action). GitHub secret scanning and push protection are already
 # on for this public repository; this is the complementary CI gate

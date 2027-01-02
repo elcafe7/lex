@@ -29,7 +29,7 @@ A normal checkout resolves data under `runtime-data/`. If the runtime bundle is 
 | Path | Use |
 |---|---|
 | `runtime-data/lexicon.db` | Legacy combined data and update sentinel. |
-| `runtime-data/bible_versions/*.db` | Per-edition Bible text for read and search: `esv`, `kjv`, `kj16`, `nasb`, `gen` (Geneva 1599), `dra` (Douay-Rheims 1899), `lxx`, `vulg`. |
+| `runtime-data/bible_versions/*.db` | Per-edition Bible text for read and search: `esv`, `kjv`, `kj16`, `nasb`, `gen` (Geneva 1599), `dra` (Douay-Rheims 1899), `lxx`, `brenton` (Brenton English Septuagint 1851), `vulg`. |
 | `runtime-data/esv-data/data/esv/esv-interlinear.json` | ESV-backed Hebrew/Greek interlinear rows. |
 | `runtime-data/esv-data/data/interlinear/strongs.json` | Interlinear Strong's metadata. |
 | `runtime-data/lxx.db` | In-progress LXX morphology study data. |
@@ -38,7 +38,7 @@ A normal checkout resolves data under `runtime-data/`. If the runtime bundle is 
 | `runtime-data/strongs_refs.db` | Reverse Strong's verse usage, built from the ESV interlinear data by `scripts/build_strongs_refs_db.py`. |
 | `runtime-data/naves.db` | Nave's Topical Bible. |
 | `runtime-data/places.db` | Place data. |
-| `runtime-data/commentaries/*.db` | Matthew Henry and John Calvin commentaries. |
+| `runtime-data/commentaries/*.db` | Matthew Henry, John Calvin, Matthew Poole and John Gill commentaries. |
 | `runtime-data/dictionary.db` | Dictionary entries. |
 | `runtime-data/encyclopedia.db` | ISBE encyclopedia entries. |
 | `runtime-data/creeds.db` | Creed/confession index rows. |

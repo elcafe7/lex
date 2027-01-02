@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2026 elcafe7
+# SPDX-License-Identifier: MIT
 # VirusTotal pre-publish check (optional; runs when the repo variable
 # ENABLE_VIRUSTOTAL is 'true'. If VT_API_KEY is then missing the workflow
 # fails closed before calling this script, see virustotal_not_run.sh).

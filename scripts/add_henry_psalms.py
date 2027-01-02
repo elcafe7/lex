@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 elcafe7
+# SPDX-License-Identifier: MIT
 """Add Matthew Henry on the Psalms to the Lex Henry commentary database.
 
 The original Henry import missed the Psalms. The source repository

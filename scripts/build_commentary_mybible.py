@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 elcafe7
+# SPDX-License-Identifier: MIT
 """Build a Lex commentary database from a MySword ``.cmt.mybible`` module.
 
 Used for Matthew Poole's *English Annotations on the Holy Bible* (1683-85) and

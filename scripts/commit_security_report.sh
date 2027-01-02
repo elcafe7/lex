@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2026 elcafe7
+# SPDX-License-Identifier: MIT
 # Commit one release's security report folder to the default branch.
 #
 # Usage: commit_security_report.sh <artifact-dir>

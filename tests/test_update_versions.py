@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 elcafe7
+# SPDX-License-Identifier: MIT
 """`lex update` keeps the CLI current, not only the data (#19).
 
 Covers the Python side: the version summary printed after an update, for the

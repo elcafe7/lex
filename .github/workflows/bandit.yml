@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 elcafe7
+# SPDX-License-Identifier: MIT
 # Bandit: Python static analysis (SAST) for lex.py, indexer.py, scripts/ and
 # tests/, on every pull request, every push to main, weekly, and on demand.
 # The release workflow (release.yml) runs the same check before publishing.

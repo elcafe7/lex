@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 elcafe7
+# SPDX-License-Identifier: MIT
 name: Gemini PR review
 
 on:
@@ -76,6 +78,6 @@ jobs:
           if (!tokens) throw new Error('PR-Agent token line not found in its GitHub Actions comment');
           const cost = Number(tokens[1].replaceAll(',','')) * 1.5e-6 + Number(tokens[2].replaceAll(',','')) * 7.5e-6;
           const body = comment.body.replace(/- Estimated API cost:.*$/m, `- Estimated API cost: $${cost.toFixed(4)} (Gemini 4 Hydrogen Standard; LOW reasoning, non-cached)`);
-          const update = await fetch(`${url}/${comment.id}`, {method:'PATCH', headers:{...headers,'Content-Type':'application/json'}, body:JSON.stringify({body})});
+          const update = await fetch(`https://api.github.com/repos/${process.env.GITHUB_REPOSITORY}/issues/comments/${comment.id}`, {method:'PATCH', headers:{...headers,'Content-Type':'application/json'}, body:JSON.stringify({body})});
           if (!update.ok) throw new Error(`update comment failed: ${update.status}`);
           NODE

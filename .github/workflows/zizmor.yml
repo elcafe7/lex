@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 elcafe7
+# SPDX-License-Identifier: MIT
 # zizmor: static analysis of GitHub Actions workflows, Dependabot config,
 # and related YAML. Findings are uploaded as SARIF to the Security > Code
 # scanning tab (category zizmor). This is not a release gate; the release

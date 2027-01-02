@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 elcafe7
+# SPDX-License-Identifier: MIT
 [build-system]
 requires = ["setuptools>=61.0"]
 build-backend = "setuptools.build_meta"
@@ -5,7 +7,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "lex-bible"
 
-version = "2.6.9"
+version = "3.0.0"
 
 authors = [
   { name="elcafe7", email="nate@jesuspeoplesf.com" },
@@ -27,7 +29,7 @@ dependencies = [
     "python-docx",
     "reportlab",
     "python-pptx",
-    "Pillow>=13",
+    "Pillow>=13.1",
     "defusedxml",
 ]
 

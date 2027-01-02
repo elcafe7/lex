@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 elcafe7
+# SPDX-License-Identifier: MIT
 """Filesystem boundaries for paths built from untrusted input (#6, #8, #9).
 
 CodeQL py/path-injection: anything that comes from downloaded or updated data

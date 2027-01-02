@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 elcafe7
+# SPDX-License-Identifier: MIT
 # Test coverage for .github/workflows/tests.yml.
 # coverage: coverage.py, run with branch coverage over the unit tests.
 # The unit tests import lex.py (and its dependencies), so install the

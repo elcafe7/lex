@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 elcafe7
+# SPDX-License-Identifier: MIT
 """Regression tests for issue #1: the `lex` name clash with the flex lexer.
 
 Most systems already have /usr/bin/lex (flex). scripts/check_lex_command.sh,

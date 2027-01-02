@@ -14,12 +14,12 @@ JSON is a plain-text way to write down information so a computer can read it wit
 lex --json John 3:16 | jq .
 ```
 
-That prints the one-line answer spread out so it is easy to read (the `jq .` part does the spreading; see the next section). This is the real output from Lex 2.6.9:
+That prints the one-line answer spread out so it is easy to read (the `jq .` part does the spreading; see the next section). This is the real output from Lex 3.0.0:
 
 ```json
 {
   "schema_version": 1,
-  "lex_version": "2.6.9",
+  "lex_version": "3.0.0",
   "command": "read",
   "edition": "esv",
   "edition_name": "English Standard Version",
@@ -94,7 +94,7 @@ A search answer looks like this (the long list of New Testament books under `sco
 ```json
 {
   "schema_version": 1,
-  "lex_version": "2.6.9",
+  "lex_version": "3.0.0",
   "command": "search",
   "edition": "esv",
   "edition_name": "English Standard Version",
@@ -175,7 +175,7 @@ Why bother? The assistant gets the real text from your own Bible data, with the 
 ```json
 {
   "schema_version": 1,
-  "lex_version": "2.6.9",
+  "lex_version": "3.0.0",
   "error": {
     "code": "not_found",
     "message": "No verse or chapter found for: Nowhere 9:9",

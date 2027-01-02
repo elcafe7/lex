@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 elcafe7
+# SPDX-License-Identifier: MIT
 """Regression tests: follow-up prompts must not crash without a terminal.
 
 Before this fix, `lex study John 1:1` and `lex search israel` ended with an

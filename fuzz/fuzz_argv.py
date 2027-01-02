@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 elcafe7
+# SPDX-License-Identifier: MIT
 """Atheris fuzz harness for Lex CLI argument handling (issue #36).
 
 Targets the code every command line passes through before argparse:

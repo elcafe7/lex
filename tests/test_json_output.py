@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 elcafe7
+# SPDX-License-Identifier: MIT
 """Tests for `lex --json` (schema: docs/json-output.md) and the Strong's
 definition cleanup that JSON mode relies on.
 

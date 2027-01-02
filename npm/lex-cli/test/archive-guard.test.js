@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 elcafe7
+// SPDX-License-Identifier: MIT
 "use strict";
 
 // Zip-slip guard for the downloaded release archive and release-tag checks.
@@ -141,7 +143,7 @@ test("resolveReleaseTag ignores an unsafe LEX_CLI_RELEASE_TAG", async () => {
   const originalError = console.error;
   console.error = () => {};
   try {
-    assert.equal(await launcher.resolveReleaseTag(), "v2.6.9");
+    assert.equal(await launcher.resolveReleaseTag(), "v3.0.0");
   } finally {
     console.error = originalError;
     delete process.env.LEX_CLI_RELEASE_TAG;
