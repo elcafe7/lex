@@ -510,7 +510,7 @@ With `--json` the same information comes back as `{"error": {"code", "message", 
 
 **Is it free?** Yes. The code is MIT licensed. Bible texts and lexicons keep their own licenses; see the [licensing notes](https://github.com/elcafe7/lex/blob/main/docs/LICENSING.md).
 
-**How do I update?** Type `lex update` (`lex --update` and `lex -update` are the same command). It updates Lex and its data together on every kind of install (Git clone, npm, or release download) and tells you the old and new version of each. On a Git clone it does the `git pull` and `./setup.sh` for you, and stops without changing anything if you have local edits to Lex's files. See [Update Lex](#full-command-reference) in the Full command reference for where new code and new data come from.
+**How do I update?** Type `lex update` (`lex --update` and `lex -update` are the same command). It updates Lex and its data together on every kind of install (Git clone, npm, or release download) and tells you the old and new version of each. On a Git clone it does the `git pull` and `./setup.sh` for you, and stops without changing anything if you have local edits to Lex's files. See "Update Lex" in the [Full command reference](#full-command-reference) for where new code and new data come from.
 
 **Which commentaries are included?** Four: Matthew Henry, John Calvin, Matthew Poole and John Gill. Try `lex commentary Psalm 23`.
 
