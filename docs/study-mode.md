@@ -28,9 +28,12 @@ lex web Romans 1:1
 ## Commentary and manuscripts
 
 ```sh
-lex commentary John 3:16      # Matthew Henry and John Calvin
+lex commentary John 3:16      # four commentaries
+lex commentary Psalm 23       # Henry on all 150 Psalms
 lex manuscript John 1:1       # which ancient manuscripts read what
 ```
+
+Commentary notes come from four public-domain works, each in its own colour: Matthew Henry (blue), John Calvin (magenta), Matthew Poole's *English Annotations* (green) and John Gill's *Exposition of the Entire Bible* (yellow). A chapter lookup also shows the chapter and book introductions.
 
 ## Export your study
 
