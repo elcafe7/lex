@@ -86,7 +86,7 @@ Lex releases are built and checked by GitHub Actions, and nothing is published i
 
 | Check | What it does |
 |---|---|
-| [VirusTotal](https://github.com/elcafe7/lex/blob/main/security/reports/virustotal-latest.md) | Scans the release archive on VirusTotal before it is published. The linked report is the latest published scan. |
+| [VirusTotal](https://github.com/elcafe7/lex/blob/main/security/reports/virustotal-latest.md) | Scans the release archive on VirusTotal before it is published (enabled for this repository); a malicious verdict from any engine blocks the release. The linked report is the latest published scan. |
 | [OpenSSF Scorecard](https://scorecard.dev/viewer/?uri=github.com/elcafe7/lex) | Scores the repository's security practices: [Scorecard badge](https://api.scorecard.dev/projects/github.com/elcafe7/lex/badge). |
 | OSV-Scanner | Checks the release's Python dependencies against the [OSV database](https://osv.dev). |
 | Bandit, CodeQL | Static analysis of the Python code. |

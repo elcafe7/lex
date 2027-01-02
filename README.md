@@ -365,18 +365,18 @@ Latest: `v2.6.9` on 2026-11-19 01:03:28 UTC, result **pass** ([summary](security
 ## 🛡️ Security and trust
 
 <details>
-<summary><b>Show the checks every change and every release goes through</b></summary>
+<summary><b>Show the security checks run on pull requests and releases</b></summary>
 
 | Check | What it does | Where it runs |
 |---|---|---|
-| [VirusTotal](security/reports/virustotal-latest.md) | Uploads the release archive (`lex-v<VERSION>.tar.gz`) to VirusTotal and records each engine's verdict with a link to the report. A detection blocks the release. | Release workflow, before publishing |
+| [VirusTotal](security/reports/virustotal-latest.md) | Uploads the release archive (`lex-v<VERSION>.tar.gz`) to VirusTotal and records each engine's verdict with a link to the report. Any engine flagging the archive as malicious blocks the release; suspicious verdicts are listed in the report (enabled for this repository). | Release workflow, before publishing |
 | [OSV-Scanner](https://google.github.io/osv-scanner/) | Checks the release's Python dependencies and SBOM against the [OSV database](https://osv.dev). Any scored advisory blocks the release. | Release workflow |
 | [Bandit](https://github.com/PyCQA/bandit) | Python static analysis. Medium or high severity findings block the release. | Pull requests, pushes to `main`, weekly, and the release workflow |
 | [Gitleaks](https://github.com/gitleaks/gitleaks) | Secret scan of the git history (output redacted). Any finding blocks the release. | Pull requests, pushes to `main`, weekly, and the release workflow |
 | [CodeQL](https://github.com/elcafe7/lex/security/code-scanning) | GitHub's code scanning for Python and GitHub Actions. | Pull requests, pushes to `main`, weekly |
 | [zizmor](https://github.com/zizmorcore/zizmor) | Audits the GitHub Actions workflows. Findings appear as code scanning alerts. | Pull requests, pushes to `main`, weekly |
 | [Atheris fuzzing](fuzz/README.md) | Fuzzes command-line parsing and the path-boundary checks. A crash fails the run. | Pull requests that touch the fuzzed code, pushes to `main`, weekly |
-| GitHub secret scanning and push protection | Blocks pushes that contain known secret formats. | Every push |
+| GitHub secret scanning and push protection | Blocks pushes that contain known provider secret formats. | Every push |
 | [OpenSSF Scorecard](https://scorecard.dev/viewer/?uri=github.com/elcafe7/lex) | Scores the repository's security practices. The badge at the top of this page shows the current score. | Weekly |
 
 Each published release gets a report folder under `security/reports/` with the
