@@ -793,6 +793,7 @@ Lex is built on the shoulders of giants. Data is sourced from:
 
 - **Questions, bugs and ideas:** open an issue in the [issue tracker](https://github.com/elcafe7/lex/issues). Add the `question` label for questions.
 - **Code and docs:** pull requests against `main` are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) has the steps, the checks to run, and the requirements for a change to be accepted.
+- **New contributors:** browse the [good first issues](https://github.com/elcafe7/lex/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) for small tasks to start with.
 - **Security problems:** please don't open a public issue. See [SECURITY.md](SECURITY.md) to report privately.
 
 ---

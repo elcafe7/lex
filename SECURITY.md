@@ -14,6 +14,8 @@ issue, discussion or pull request:
 Only the maintainer and you can see the report. Please give us a chance to
 fix the problem before you share details publicly.
 
+Two-factor authentication is required for everyone with write or admin access or access to private vulnerability reports; see [Contributing: two-factor authentication](CONTRIBUTING.md#two-factor-authentication).
+
 ## Supported versions
 
 Only the latest release gets security fixes. Fixes ship as a new patch
