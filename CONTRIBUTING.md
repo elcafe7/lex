@@ -37,7 +37,7 @@ work on it, and ask questions there whenever you need help.
    requests are welcome.
 
 `main` is protected and is pull-request only. Every change, including the
-maintainer's, goes in through a pull request that passes the required checks.
+maintainer's, goes in through a pull request. Project policy is that the maintainer merges only when all applicable CI checks pass. The ruleset does not yet enforce required status checks.
 The maintainer reviews each pull request and may ask for changes before
 merging.
 
@@ -73,8 +73,8 @@ have a longer local verification list.
 ## Continuous integration
 
 Every pull request and every push to `main` runs these GitHub Actions
-workflows. They must pass before a pull request can be merged (where they are
-required checks):
+workflows. The maintainer checks their results before merging, as described
+under [Code review](#code-review):
 
 - **Lint (Ruff)** (Python code-quality lint):
   [`.github/workflows/lint.yml`](.github/workflows/lint.yml). Any finding
@@ -160,7 +160,7 @@ Every change lands through a pull request. The
 `main` pull-request only: direct pushes and force-pushes are not allowed, and
 nobody can bypass it.
 
-All applicable CI checks must pass before merging:
+Project policy is that the maintainer merges only when all applicable CI checks pass. The ruleset does not yet enforce required status checks. These checks include
 [Python tests and npm launcher tests](.github/workflows/tests.yml),
 [Ruff](.github/workflows/lint.yml), [Bandit](.github/workflows/bandit.yml),
 [CodeQL](https://github.com/elcafe7/lex/security/code-scanning),
@@ -171,8 +171,8 @@ code). zizmor uploads its findings to code scanning, where they are reviewed.
 
 The maintainer can start an AI review by adding the `review-this` label to a
 non-draft pull request from a branch in this repository, which runs the
-[Gemini PR review workflow](.github/workflows/gemini-pr-review.yml). A security
-review is done before merge. Lex has one maintainer, who reviews each pull
+[Gemini PR review workflow](.github/workflows/gemini-pr-review.yml). The Gemini review workflow is advisory and is not part of the pass requirement. A security
+review is done before merging code, workflow, data or dependency changes. Lex has one maintainer, who reviews each pull
 request and merges it; see [SECURITY.md](SECURITY.md#known-limits).
 
 Reviewers check that:
@@ -191,16 +191,16 @@ Reviewers check that:
   is included.
 
 A pull request is accepted when CI is green, review findings are resolved,
-and the maintainer approves and merges it.
+and the maintainer reviews and merges it.
 
 ### Release checks
 
 Before a release is published, the
 [release workflow](.github/workflows/release.yml) scans the build with
 OSV-Scanner and the release files with VirusTotal (enabled for this
-repository). The maintainer also checks OpenSSF Scorecard before releasing;
-the [Scorecard workflow](.github/workflows/scorecard.yml) runs weekly and on
-demand. Any finding stops the release until a clean re-run.
+repository). Any OSV-Scanner, Gitleaks, Bandit or VirusTotal finding blocks the release until a clean re-run. Scorecard results are reviewed by the maintainer before release. The
+[Scorecard workflow](.github/workflows/scorecard.yml) runs weekly and on
+demand.
 
 ## Two-factor authentication
 
