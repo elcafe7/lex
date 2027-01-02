@@ -113,8 +113,8 @@ fails the job. The Python tests run under
 `.github/requirements/coverage-requirements.txt`), and the npm tests report
 Node's built-in coverage. Both coverage reports are printed in the job log,
 and the Python XML and HTML reports are uploaded as the `coverage-reports`
-artifact. There is no minimum coverage threshold yet; the number is
-reported only. To see it locally:
+artifact. CI enforces a minimum of 80% combined coverage (statements and branches)
+for the Python unit tests via .coveragerc fail_under=80. To see it locally:
 
 ```bash
 pip install -r .github/requirements/coverage-requirements.txt
