@@ -16,6 +16,7 @@ import json
 import os
 import re
 import shutil
+import sqlite3
 import subprocess
 import sys
 import tarfile
@@ -369,6 +370,39 @@ class ReleaseInstallTest(unittest.TestCase):
         backup = os.path.join(result["backup_dir"], "lex.py")
         with open(backup) as fh:
             self.assertEqual(fh.read(), lex_py("2.6.8"))
+
+    def test_release_update_closes_database_before_replacing(self):
+        target = os.path.realpath(os.path.join(self.install, "runtime-data", "lexicon.db"))
+        os.remove(target)
+        conn = sqlite3.connect(target)
+        try:
+            conn.execute("CREATE TABLE bible (text TEXT)")
+            conn.commit()
+        finally:
+            conn.close()
+        db = LEXMOD.LexDB(target)
+        self.addCleanup(db.close)
+        self.assertEqual(db.query("SELECT text FROM bible"), [])
+        opened = [db.conn]
+        real_replace = os.replace
+        checked = []
+
+        def replace(source, destination):
+            self.assertIsNone(db._conn)
+            for connection in opened:
+                with self.assertRaises(sqlite3.ProgrammingError):
+                    connection.execute("SELECT 1")
+            if os.path.realpath(destination) == target:
+                checked.append(destination)
+            result = real_replace(source, destination)
+            opened.append(db.conn)
+            return result
+
+        with mock.patch.object(LEXMOD.os, "replace", side_effect=replace):
+            result, _ = self.update()
+        self.assertEqual(result["status"], "updated")
+        self.assertEqual(checked, [target])
+        self.assertEqual(self.read("runtime-data/lexicon.db"), "lexicon 2.6.9")
 
     def test_same_version_is_a_noop(self):
         result, _ = self.update(latest="v2.6.8")

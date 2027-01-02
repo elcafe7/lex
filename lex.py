@@ -28,6 +28,7 @@ import tarfile
 import filecmp
 import shutil
 import plistlib
+from pathlib import Path
 from rich.align import Align
 from rich.console import Console, Group
 from rich.panel import Panel
@@ -41,7 +42,7 @@ from rich.rule import Rule
 from rich.markup import escape as rich_escape
 
 import urllib.request
-from urllib.parse import quote, urlparse
+from urllib.parse import urlparse
 import hashlib
 import weakref
 
@@ -474,6 +475,7 @@ class LexUpdateManager:
                         f"download verification failed for {rel_path}: "
                         f"expected {expected_hash}/{expected_size}, got {actual_hash}/{actual_size}"
                     )
+                close_open_lex_dbs()
                 os.replace(tmp_path, target_path)
             except Exception as e:
                 if os.path.exists(tmp_path):
@@ -605,6 +607,7 @@ def _backup_slot(backup_root, rel):
 def _move_aside(path, backup_root, rel):
     """Move ``path`` to ``backup_root/rel`` and return the backup path."""
     destination = _backup_slot(backup_root, rel)
+    close_open_lex_dbs()
     shutil.move(path, destination)
     return destination
 
@@ -690,8 +693,10 @@ def git_update(console, base_dir=None, env=None, run_setup=None):
     console.print(f"[info]Updating Lex CLI {old_version} → {new_version} (git, {upstream})…[/]")
     if moved:
         console.print(f"[info]Moved {len(moved)} file(s) out of the way to {rich_escape(backup_root)}.[/]")
+    close_open_lex_dbs()
     code, _, err = _git_out(base_dir, "merge", "--ff-only", "--quiet", tip)
     if code != 0:
+        close_open_lex_dbs()
         for original, backup in moved:
             original = confine_path(original, [base_dir])
             os.makedirs(os.path.dirname(original), exist_ok=True)
@@ -824,6 +829,7 @@ def release_update(console, base_dir=None, env=None, opener=None, run_setup=None
                     replaced.append((target, backup))
                     staged = target + ".lex-new"
                     shutil.copy2(source, staged)
+                    close_open_lex_dbs()
                     os.replace(staged, target)
         except OSError as exc:
             _roll_back(replaced)
@@ -850,6 +856,7 @@ def release_update(console, base_dir=None, env=None, opener=None, run_setup=None
 
 def _roll_back(replaced):
     """Undo a part-finished release update: put each backup back, delete new files."""
+    close_open_lex_dbs()
     for target, backup in reversed(replaced):
         try:
             if backup:
@@ -2187,7 +2194,7 @@ _OPEN_LEX_DBS = weakref.WeakSet()
 
 
 def close_open_lex_dbs():
-    """Close remaining command-scoped connections during process shutdown."""
+    """Close command-scoped connections before updates or process shutdown."""
     for db in tuple(_OPEN_LEX_DBS):
         db.close()
 
@@ -2201,15 +2208,21 @@ class LexDB:
         self._conn = None
         _OPEN_LEX_DBS.add(self)
 
+    def _readonly_uri(self):
+        return self._uri_from_path(Path(self.db_path).resolve())
+
+    @staticmethod
+    def _uri_from_path(path):
+        return path.as_uri() + "?mode=ro"
+
     @property
     def conn(self):
         """Open one read-only connection on first use and reuse it thereafter."""
         if self._conn is None:
-            if self.db_path == ":memory:" or str(self.db_path).startswith("file:"):
+            if self.db_path == ":memory:":
                 self._conn = sqlite3.connect(self.db_path)
             else:
-                path = quote(os.path.abspath(self.db_path))
-                self._conn = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+                self._conn = sqlite3.connect(self._readonly_uri(), uri=True)
         return self._conn
 
     def query(self, sql, params=()):
