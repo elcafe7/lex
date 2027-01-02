@@ -18,6 +18,13 @@ Use the [GitHub issue tracker](https://github.com/elcafe7/lex/issues):
 **Security problems:** do not open a public issue. Report them privately by
 following [SECURITY.md](SECURITY.md).
 
+## Good first issues
+
+New to Lex? Start with an [open good first issue](https://github.com/elcafe7/lex/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22).
+These are small tasks for new and casual contributors, each with a description
+of where to look and how to test. Comment on the issue to say you'd like to
+work on it, and ask questions there whenever you need help.
+
 ## Making a change
 
 1. For anything bigger than a small fix, open an issue first so we can agree
@@ -145,6 +152,67 @@ weekly schedule.
   npm and release installs. Keep it that way: change `run_update_command` and
   its tests in `tests/test_update_paths.py`, not a separate path per install.
 - Keep each pull request to one topic.
+
+## Code review
+
+Every change lands through a pull request. The
+["Protect main" ruleset](https://github.com/elcafe7/lex/rules/26891645) makes
+`main` pull-request only: direct pushes and force-pushes are not allowed, and
+nobody can bypass it.
+
+All applicable CI checks must pass before merging:
+[Python tests and npm launcher tests](.github/workflows/tests.yml),
+[Ruff](.github/workflows/lint.yml), [Bandit](.github/workflows/bandit.yml),
+[CodeQL](https://github.com/elcafe7/lex/security/code-scanning),
+[Gitleaks](.github/workflows/gitleaks.yml),
+[zizmor](.github/workflows/zizmor.yml), and
+[fuzzing](.github/workflows/fuzz.yml) (on pull requests that touch the fuzzed
+code). zizmor uploads its findings to code scanning, where they are reviewed.
+
+The maintainer can start an AI review by adding the `review-this` label to a
+non-draft pull request from a branch in this repository, which runs the
+[Gemini PR review workflow](.github/workflows/gemini-pr-review.yml). A security
+review is done before merge. Lex has one maintainer, who reviews each pull
+request and merges it; see [SECURITY.md](SECURITY.md#known-limits).
+
+Reviewers check that:
+
+- The change is correct, and new or fixed behavior has tests.
+- No credentials, API keys, or other secrets are committed.
+- SQL queries use bound parameters, as with `LexDB.query()` in `lex.py`.
+- Manifest and update paths are handled safely, using `safe_join()` or
+  `confine_path()` in `lex.py` so files stay inside the intended directory.
+- GitHub Actions are pinned to full commit SHAs, and workflow permissions are
+  the minimum needed.
+- Dependency changes have been checked with OSV-Scanner.
+- Documentation and [CHANGELOG.md](CHANGELOG.md) are updated when needed.
+- When databases change, checksums are regenerated with
+  `python3 scripts/generate_manifest.py`, and the updated `manifest.json`
+  is included.
+
+A pull request is accepted when CI is green, review findings are resolved,
+and the maintainer approves and merges it.
+
+### Release checks
+
+Before a release is published, the
+[release workflow](.github/workflows/release.yml) scans the build with
+OSV-Scanner and the release files with VirusTotal (enabled for this
+repository). The maintainer also checks OpenSSF Scorecard before releasing;
+the [Scorecard workflow](.github/workflows/scorecard.yml) runs weekly and on
+demand. Any finding stops the release until a clean re-run.
+
+## Two-factor authentication
+
+Anyone with write or admin access to this repository, or access to private
+vulnerability reports, must have GitHub two-factor authentication (2FA)
+enabled with a cryptographic method: a passkey, a security key, or a TOTP
+authenticator app. SMS-only 2FA is not allowed. This must be in place before
+access is granted.
+
+The repository currently has one collaborator, `elcafe7`, who has GitHub 2FA
+enabled. Private vulnerability reporting is enabled; see
+[SECURITY.md](SECURITY.md) to report a problem.
 
 ## Sign-off and license
 
