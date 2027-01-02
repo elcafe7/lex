@@ -250,6 +250,15 @@ class LexCommentaryWiringTest(unittest.TestCase):
         commentators = {s["commentator"] for s in payload["sections"]}
         self.assertTrue({"Matthew Poole", "John Gill"} <= commentators, commentators)
 
+    def test_psalm_lookup_on_editions_spelling_it_singular(self):
+        # The default edition spells the book "Psalm"; the commentary databases say "Psalms".
+        for edition in ("esv", "nasb", "kjv"):
+            agent = self.lex.LexAgent(bible_id=edition)
+            for query in ("Psalm 23", "Psalm 23:1"):
+                payload = self.lex.json_commentary(agent, edition, query)
+                commentators = {s["commentator"] for s in payload["sections"]}
+                self.assertIn("Matthew Henry", commentators, (edition, query, commentators))
+
     def test_missing_databases_are_skipped(self):
         agent = self.lex.LexAgent(bible_id="kjv")
         agent.poole_db = None

@@ -7034,6 +7034,10 @@ Chapter-only references (e.g., `John 1`) will export every verse in that chapter
         if not db:
             return []
         names = list(dict.fromkeys(b for b in books if b))
+        # Some editions spell the book "Psalm" (or abbreviate it "Ps"); every
+        # commentary database stores it as "Psalms". Try that spelling too.
+        if any(b in ("Psalm", "Ps") for b in names) and "Psalms" not in names:
+            names.append("Psalms")
         for name in names:
             if verse:
                 rows = db.query(
