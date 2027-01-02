@@ -16,6 +16,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LEX = os.path.join(ROOT, "lex.py")
@@ -113,6 +114,11 @@ class NormalizeArgvTest(unittest.TestCase):
         self.assertFalse(lex.json_mode_requested(["search", "--", "-json"]))
         self.assertTrue(lex.plain_mode_requested(["-plain", "John", "3:16"]))
         self.assertFalse(lex.plain_mode_requested(["search", "--", "-plain"]))
+
+    def test_machine_mode_theme_resolution_skips_terminal_probe(self):
+        with mock.patch.object(lex, "detect_terminal_theme") as detect:
+            self.assertEqual(lex.resolve_theme_mode(["-auto"], detect_terminal=False), "dark")
+            detect.assert_not_called()
 
     def test_maps_cover_every_parser_option(self):
         long_map, short_map = lex.option_alias_maps()
