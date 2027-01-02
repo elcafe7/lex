@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 elcafe7
+# SPDX-License-Identifier: MIT
 """Tests for Lex's read-only, reusable SQLite access layer."""
 import hashlib
 import importlib.util
