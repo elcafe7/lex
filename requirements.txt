@@ -2,5 +2,5 @@ rich
 python-docx
 reportlab
 python-pptx
-Pillow>=13
+Pillow>=13.1
 defusedxml
