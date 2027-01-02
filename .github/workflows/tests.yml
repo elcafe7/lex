@@ -4,7 +4,7 @@
 #
 # Runs on every pull request and every push to main (issue #38, OpenSSF
 # Best Practices test_continuous_integration and test_most). A failing test
-# fails the job. There is no minimum coverage threshold yet; the numbers are
+# fails the job. A minimum combined coverage floor (fail_under = 80 in .coveragerc) is enforced; the numbers are
 # printed in the job log and in the job summary, and the Python XML and HTML
 # reports are uploaded as the coverage-reports artifact.
 #
