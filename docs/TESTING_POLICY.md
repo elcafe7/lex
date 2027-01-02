@@ -28,4 +28,4 @@ This document states Lex's formal automated testing policy for all code changes.
 
 ## Continuous integration
 
-[`.github/workflows/tests.yml`](../.github/workflows/tests.yml) runs both the Python unit test suite (with branch coverage) and the npm launcher test suite on every pull request and every push to `main`. Pull requests cannot be merged if tests fail or coverage drops below the configured CI floor.
+[`.github/workflows/tests.yml`](../.github/workflows/tests.yml) runs both the Python unit test suite (with branch coverage) and the npm launcher test suite on every pull request and every push to `main`. Project policy is that the maintainer merges only when all applicable CI checks pass. The ruleset does not yet enforce required status checks. A failing test fails the CI job. CI currently reports coverage without a minimum coverage threshold.

@@ -8,9 +8,9 @@ Lex currently uses a **single-maintainer** (BDFL) governance model:
 
 - All changes to `main` land through pull requests. Direct pushes, force pushes, and branch deletion on `main` are blocked by a GitHub branch ruleset.
 - Proposals (bug fixes, enhancements, new editions, and documentation updates) are discussed in GitHub Issues and Pull Requests.
-- Every pull request must pass automated CI checks (Python unit tests with coverage, npm launcher tests, Ruff lint, Bandit static analysis, CodeQL, Gitleaks secret scanning, zizmor workflow audit, and Atheris fuzzing when touching fuzzed code).
-- The maintainer reviews CI results, automated review feedback, and security findings, then approves and merges accepted pull requests.
-- Releases are tagged (`v*`) exclusively by the repository owner (enforced by a GitHub tag ruleset) and published only after the release workflow's verification gates (OSV-Scanner, Bandit, Gitleaks, SHA256SUMS, Sigstore provenance/SBOM attestations, and VirusTotal) pass cleanly.
+- Automated CI checks on pull requests include Python unit tests with coverage, npm launcher tests, Ruff lint, Bandit static analysis, CodeQL, Gitleaks secret scanning, zizmor workflow audit, and Atheris fuzzing when touching fuzzed code. Project policy is that the maintainer merges only when all applicable CI checks pass. The ruleset does not yet enforce required status checks.
+- After checking CI results, automated review feedback, and security findings, the maintainer reviews and merges accepted pull requests.
+- Releases are tagged (`v*`) exclusively by the repository owner (enforced by a GitHub tag ruleset) and published only after the release workflow's verification gates (OSV-Scanner, Bandit, Gitleaks, SHA256SUMS, Sigstore provenance/SBOM attestations, and VirusTotal (enabled for this repository)) pass cleanly. A "malicious" verdict from VirusTotal blocks the release.
 
 ## Roles and responsibilities
 

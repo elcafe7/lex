@@ -1,6 +1,6 @@
 # Coding Standards
 
-Lex enforces clear, lightweight coding standards for both primary languages in the repository.
+Lex follows clear, lightweight coding standards for both primary languages in the repository.
 
 ## Python (`lex.py`, `indexer.py`, `scripts/`, `tests/`, `fuzz/`)
 
@@ -13,7 +13,7 @@ Lex enforces clear, lightweight coding standards for both primary languages in t
 ## JavaScript / Node.js (`npm/lex-cli/`)
 
 - **Style guide:** Standard modern Node.js (Node 18+ / 22 LTS), `"use strict"`, zero external runtime dependencies, and explicit error handling for filesystem, process, and HTTPS operations.
-- **Testing:** Changes in `npm/lex-cli/` must pass `npm test` (Node's built-in `node --test` runner) with coverage reporting in CI.
+- **Testing:** Under project policy, changes in `npm/lex-cli/` must pass `npm test` (Node's built-in `node --test` runner) with coverage reporting in CI.
 
 ## GitHub Actions workflows (`.github/workflows/`)
 

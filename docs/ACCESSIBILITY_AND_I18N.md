@@ -6,7 +6,7 @@ Lex is designed to remain usable across assistive technologies, high-contrast se
 
 - **Plain-text & screen-reader mode (`--plain`):** Strips decorative borders, box-drawing characters, and ANSI styling so screen readers and braille displays read clean text without visual noise.
 - **Color-free mode (`NO_COLOR` and `TERM=dumb`):** Honors the [NO_COLOR](https://no-color.org/) convention and `TERM=dumb`, suppressing ANSI color escape sequences and terminal theme probes.
-- **Light and dark terminal themes:** Detects or lets users configure light/dark themes (`lex --theme light|dark`) for readable contrast on either background.
+- **Light and dark terminal themes:** Detects or lets users configure light/dark themes (`lex -light`, `lex -dark`, or `lex -auto`) for readable contrast on either background.
 - **Structured output (`--json`):** Provides clean, machine-readable JSON for every major command, enabling external accessible front-ends and assistive scripts.
 - **Web documentation (`apocalypse.press/lex/docs/`):** Generated with semantic HTML landmarks, clear heading hierarchy, keyboard-navigable links, and descriptive image `alt` text.
 
