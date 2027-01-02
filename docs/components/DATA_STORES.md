@@ -240,6 +240,20 @@ Used for:
 
 - Greek/Hebrew lexicon details in study mode
 
+### STEP source interlinear
+
+Clone path:
+
+```text
+runtime-data/step-source.db
+```
+
+Contains one indexed verse row for STEP TAHOT Hebrew OT or TR-filtered TAGNT
+Greek NT data. The CLI reads only the requested verse. The English Strong's
+tags paired with these forms come from the separate CrossWire-derived
+`wordtags.db` and are labeled as projected matches. Input commit, checksums,
+build command, and attribution are in `data-sources/README.md`.
+
 ### Historical Documents
 
 Clone path:

@@ -35,7 +35,7 @@ head -5 ~/.local/bin/lex
 1. `main()` parses CLI flags and query words.
 2. `LexAgent` opens the local SQLite databases and lazily loads JSON datasets.
 3. Read/search commands use the database specified by `-B` (defaulting to `bible_versions/esv.db`).
-4. Study mode first renders context from the selected Bible DB. English-version OT study stays Masoretic-oriented through ESV Hebrew/Aramaic interlinear JSON, `strongs.db`, STEPBible lexicons, Nave's topics, and TSK rows from `cross_refs.db`. LXX and Vulgate study modes are still in progress and must remain separate explicit selected-version paths (`-B lxx`, `-B vulg`). Study/interlinear mode must not auto-populate LXX or Vulgate rows while studying an English Bible.
+4. Study mode first renders context from the selected Bible DB. ESV uses its direct interlinear rows. Geneva 1599, KJV 1611, and KJV 1769 use English Strong's word tags with STEP source forms from `step-source.db`: TAHOT Hebrew and TR-filtered TAGNT Greek. These original-language forms are displayed with transliteration, while their English-side Strong's links remain projected from CrossWire KJV tagging and are labeled as such. LXX and Vulgate study modes remain separate explicit selected-version paths (`-B lxx`, `-B vulg`). Study/interlinear mode must not auto-populate LXX or Vulgate rows while studying an English Bible.
 5. Query history is appended to `~/.lex_query_history` for `lex history`; navigation history remains the single-reference `~/.lex_history` file used by `--next` and `--prev`.
 6. Creed mode uses `creeds.db` rows, with JSON fallback for placeholder historical documents.
 7. Define mode queries Easton's dictionary from `dictionary.db` and ISBE entries from `encyclopedia.db`.

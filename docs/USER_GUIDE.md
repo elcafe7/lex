@@ -89,7 +89,9 @@ Vulgate study data when you are studying an English Bible:
 ```bash
 lex -B lxx Genesis 1:1      # Reads the Septuagint
 lex -B lxx Genesis 1:1 -i   # LXX study path, in progress
-lex -B kjv Genesis 1:1 -i   # Reads KJV context, then reports that KJV interlinear is unavailable
+lex -B kjv Genesis 1:1 -i   # KJV context with CrossWire Strong's word tags and lexicon links
+lex -B kj16 Isaiah 53:5 -i  # KJV 1611 word tags and Hebrew lexicon links
+lex -B gen Genesis 1:2 -i   # Geneva word tags and Hebrew lexicon links
 lex -B vulg John 1:1 -i     # Vulgate study path, in progress
 lex -B dra John 3:16        # Reads Douay-Rheims 1899, including the deuterocanon
 lex -B brenton Genesis 1:1  # Reads Brenton's English Septuagint (1851)
