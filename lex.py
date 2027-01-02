@@ -7,6 +7,7 @@ and traversal of the Christian tradition.
 Supports multiple Bible versions, interlinear study, global FTS5 search,
 historical creeds/confessions, and manifest-driven auto-updates.
 """
+import atexit
 import sqlite3
 import os
 import sys
@@ -27,6 +28,7 @@ import tarfile
 import filecmp
 import shutil
 import plistlib
+from pathlib import Path
 from rich.align import Align
 from rich.console import Console, Group
 from rich.panel import Panel
@@ -42,6 +44,7 @@ from rich.markup import escape as rich_escape
 import urllib.request
 from urllib.parse import urlparse
 import hashlib
+import weakref
 
 
 ANGLE_TAG_NAME = re.compile(r"[A-Za-z][A-Za-z0-9]*")
@@ -472,6 +475,7 @@ class LexUpdateManager:
                         f"download verification failed for {rel_path}: "
                         f"expected {expected_hash}/{expected_size}, got {actual_hash}/{actual_size}"
                     )
+                close_open_lex_dbs()
                 os.replace(tmp_path, target_path)
             except Exception as e:
                 if os.path.exists(tmp_path):
@@ -603,6 +607,7 @@ def _backup_slot(backup_root, rel):
 def _move_aside(path, backup_root, rel):
     """Move ``path`` to ``backup_root/rel`` and return the backup path."""
     destination = _backup_slot(backup_root, rel)
+    close_open_lex_dbs()
     shutil.move(path, destination)
     return destination
 
@@ -688,8 +693,10 @@ def git_update(console, base_dir=None, env=None, run_setup=None):
     console.print(f"[info]Updating Lex CLI {old_version} → {new_version} (git, {upstream})…[/]")
     if moved:
         console.print(f"[info]Moved {len(moved)} file(s) out of the way to {rich_escape(backup_root)}.[/]")
+    close_open_lex_dbs()
     code, _, err = _git_out(base_dir, "merge", "--ff-only", "--quiet", tip)
     if code != 0:
+        close_open_lex_dbs()
         for original, backup in moved:
             original = confine_path(original, [base_dir])
             os.makedirs(os.path.dirname(original), exist_ok=True)
@@ -822,6 +829,7 @@ def release_update(console, base_dir=None, env=None, opener=None, run_setup=None
                     replaced.append((target, backup))
                     staged = target + ".lex-new"
                     shutil.copy2(source, staged)
+                    close_open_lex_dbs()
                     os.replace(staged, target)
         except OSError as exc:
             _roll_back(replaced)
@@ -848,6 +856,7 @@ def release_update(console, base_dir=None, env=None, opener=None, run_setup=None
 
 def _roll_back(replaced):
     """Undo a part-finished release update: put each backup back, delete new files."""
+    close_open_lex_dbs()
     for target, backup in reversed(replaced):
         try:
             if backup:
@@ -2198,23 +2207,84 @@ def study_lexicon_text(lemma, details):
 # ---------------------------------------------------------------------------
 # Database and application coordinator
 # ---------------------------------------------------------------------------
+_OPEN_LEX_DBS = weakref.WeakSet()
+
+
+def close_open_lex_dbs():
+    """Close command-scoped connections before updates or process shutdown."""
+    for db in tuple(_OPEN_LEX_DBS):
+        db.close()
+
+
+atexit.register(close_open_lex_dbs)
+
+
 class LexDB:
     def __init__(self, db_path):
         self.db_path = db_path
+        self._conn = None
+        _OPEN_LEX_DBS.add(self)
+
+    def _readonly_uri(self):
+        return self._uri_from_path(Path(self.db_path).resolve())
+
+    @staticmethod
+    def _uri_from_path(path):
+        return path.as_uri() + "?mode=ro"
+
+    @property
+    def conn(self):
+        """Open one read-only connection on first use and reuse it thereafter."""
+        if self._conn is None:
+            if self.db_path == ":memory:":
+                self._conn = sqlite3.connect(self.db_path)
+            else:
+                self._conn = sqlite3.connect(self._readonly_uri(), uri=True)
+        return self._conn
 
     def query(self, sql, params=()):
-        with sqlite3.connect(self.db_path) as conn:
-            cursor = conn.cursor()
-            cursor.execute(sql, params)
-            return cursor.fetchall()
+        return self.conn.execute(sql, params).fetchall()
+
+    def query_one(self, sql, params=()):
+        return self.conn.execute(sql, params).fetchone()
+
+    def query_scalar(self, sql, params=(), default=None):
+        row = self.query_one(sql, params)
+        return row[0] if row else default
+
+    def query_iter(self, sql, params=()):
+        """Yield rows without materializing the result set, then release cursor."""
+        cursor = self.conn.execute(sql, params)
+        try:
+            yield from cursor
+        finally:
+            cursor.close()
+
+    def close(self):
+        if self._conn is not None:
+            self._conn.close()
+            self._conn = None
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, _exc_type, _exc_value, _traceback):
+        self.close()
 
     def word_frequencies(self):
         """Return surface-word frequencies from the active Bible text."""
         counts = Counter()
-        with sqlite3.connect(self.db_path) as conn:
-            for (text,) in conn.execute("SELECT text FROM bible"):
-                counts.update(re.findall(r"[A-Za-z]+(?:'[A-Za-z]+)?", text.lower()))
+        for (text,) in self.query_iter("SELECT text FROM bible"):
+            counts.update(re.findall(r"[A-Za-z]+(?:'[A-Za-z]+)?", text.lower()))
         return counts
+
+    def __del__(self):
+        # LexDB instances are command-scoped. Close eagerly when the owning
+        # command releases them, including early SystemExit paths.
+        try:
+            self.close()
+        except Exception:
+            pass
 
 class LexAgent:
     # LexAgent owns all local data access and terminal rendering. The CLI parser
