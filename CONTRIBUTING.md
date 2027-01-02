@@ -197,7 +197,7 @@ and the maintainer reviews and merges it.
 
 Before a release is published, the
 [release workflow](.github/workflows/release.yml) scans the build with
-OSV-Scanner and the release files with VirusTotal (enabled for this
+OSV-Scanner, Gitleaks and Bandit, and the release files with VirusTotal (enabled for this
 repository). Any OSV-Scanner, Gitleaks, Bandit or VirusTotal finding blocks the release until a clean re-run. Scorecard results are reviewed by the maintainer before release. The
 [Scorecard workflow](.github/workflows/scorecard.yml) runs weekly and on
 demand.
