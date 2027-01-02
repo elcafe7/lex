@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 elcafe7
+# SPDX-License-Identifier: MIT
 """Build a compact reverse Strong's verse index from ESV interlinear data."""
 
 import json

@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 elcafe7
+# SPDX-License-Identifier: MIT
 """Edition-aware search book scopes (issue #32).
 
 `lex search <term> -<book>` must resolve the book against the identifiers the

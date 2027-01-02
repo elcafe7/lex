@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2026 elcafe7
+# SPDX-License-Identifier: MIT
 # Run Gitleaks over git history and gate on it. Output is always --redact'ed.
 #
 # Usage: gitleaks_check.sh <out-dir>

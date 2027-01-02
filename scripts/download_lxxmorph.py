@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 elcafe7
+# SPDX-License-Identifier: MIT
 """Download CCAT LXX morphology files into runtime-data with pinned checksums.
 
 Operator-supplied --out/--manifest paths are confined under approved roots

@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 elcafe7
+# SPDX-License-Identifier: MIT
 # Gitleaks config for Lex. The default rule set is used as-is.
 #
 # Allowlist entries are only for proven historical false positives, each

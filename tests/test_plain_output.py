@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 elcafe7
+# SPDX-License-Identifier: MIT
 """Tests for `lex --plain`: plain text, no ANSI or Rich borders, no prompts."""
 import os
 import re

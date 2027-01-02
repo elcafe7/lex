@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 elcafe7
+# SPDX-License-Identifier: MIT
 """One update path: `lex update`, `lex --update` and `lex -update` update the
 CLI and the data together, for git clones, npm installs and release downloads.
 

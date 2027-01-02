@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 elcafe7
+# SPDX-License-Identifier: MIT
 """Replay the Atheris seed corpora through the fuzz harness checks (issue #36).
 
 Atheris itself only runs in .github/workflows/fuzz.yml; this test needs no

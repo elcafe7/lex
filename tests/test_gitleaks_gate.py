@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 elcafe7
+# SPDX-License-Identifier: MIT
 """Tests for scripts/gitleaks_gate.py and scripts/gitleaks_check.sh.
 
 Standard library only; run: python3 -m unittest tests.test_gitleaks_gate

@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 elcafe7
+# SPDX-License-Identifier: MIT
 """Atheris fuzz harness for Lex's filesystem boundary helpers (issue #36).
 
 Targets the path-injection defences (CodeQL py/path-injection, issues #6/#8/#9):

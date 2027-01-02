@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 elcafe7
+# SPDX-License-Identifier: MIT
 """Regression tests for findings fixed after the Gemini code review."""
 
 import hashlib

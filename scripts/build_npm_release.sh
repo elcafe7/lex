@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2026 elcafe7
+# SPDX-License-Identifier: MIT
 # Build the versioned Lex archive and SHA-256 sidecar consumed by lex-cli.
 
 set -euo pipefail
