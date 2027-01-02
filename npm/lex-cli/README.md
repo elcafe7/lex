@@ -97,3 +97,36 @@ testing with:
 LEX_CLI_RELEASE_TAG=v2.6.8 lex --version
 LEX_CLI_RELEASE_BASE_URL=https://example.invalid/releases lex --version
 ```
+
+## Security and trust
+
+Lex releases are built and checked by GitHub Actions, and nothing is published
+if a check fails:
+
+- **VirusTotal:** the release archive (`lex-v<VERSION>.tar.gz`, the file this
+  launcher downloads) is scanned on VirusTotal before publishing. The latest
+  report is [security/reports/virustotal-latest.md](https://github.com/elcafe7/lex/blob/main/security/reports/virustotal-latest.md).
+- **OpenSSF Scorecard:** <a href="https://scorecard.dev/viewer/?uri=github.com/elcafe7/lex"><img alt="OpenSSF Scorecard" src="https://api.scorecard.dev/projects/github.com/elcafe7/lex/badge"></a>
+- **Dependency and code checks:** OSV-Scanner (dependencies), Bandit (Python
+  static analysis), Gitleaks (secrets), CodeQL (GitHub code scanning), zizmor
+  (workflow audit) and Atheris fuzzing. GitHub secret scanning and push
+  protection are on for the repository.
+- **Downloads:** the launcher checks the release archive against its published
+  SHA-256 file. To verify where a release came from, see
+  [Release verification](https://github.com/elcafe7/lex/blob/main/docs/RELEASE_VERIFICATION.md).
+
+Per-release reports: [security/README.md](https://github.com/elcafe7/lex/blob/main/security/README.md).
+Report a security problem privately through the [security policy](https://github.com/elcafe7/lex/security/policy).
+
+## Updating to a new version
+
+`lex update` upgrades this launcher when a newer `@n8te_/lex-cli` is published on
+npm, then refreshes the data. New program code ships as a GitHub release (a
+`v*` tag) plus the matching npm version, which is published by hand after the
+GitHub release. New data comes from `manifest.json` on the `main` branch, so data
+changes can arrive through `lex update` before the next release. You can also
+upgrade the launcher yourself:
+
+```sh
+npm install -g @n8te_/lex-cli@latest
+```

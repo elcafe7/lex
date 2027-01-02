@@ -1,6 +1,6 @@
 # Read a passage
 
-Read any verse, chapter, or range, in any of eight Bible versions, without a browser.
+Read any verse, chapter, or range, in any of nine Bible versions, without a browser.
 
 ```sh
 lex John 3:16
@@ -22,6 +22,7 @@ Add `-B` to use a different version for one command:
 lex -B kjv John 3:16      # King James Version
 lex -B dra John 3:16      # Douay-Rheims (includes the Catholic books)
 lex -B lxx Genesis 1:1    # Septuagint (Greek)
+lex -B brenton Genesis 1:1  # Brenton's English Septuagint (1851)
 ```
 
 To change the version Lex uses every time, set a default with `-v`:
@@ -39,6 +40,7 @@ lex -v nasb
 | `gen` | Geneva Bible (1599) |
 | `dra` | Douay-Rheims (1899 American Edition) |
 | `lxx` | Septuagint (Rahlfs 1935) |
+| `brenton` | Brenton English Septuagint (1851), Old Testament and Apocrypha |
 | `vulg` | Clementine Vulgate |
 
 Next: [Look up a word](look-up-a-word.md) or [Study mode](study-mode.md).

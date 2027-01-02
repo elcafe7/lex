@@ -35,9 +35,9 @@ lex --version       # Lex application version
 To install from a GitHub release archive instead of `git clone`, check the archive against its checksum file before unpacking:
 
 ```sh
-curl -LO https://github.com/elcafe7/lex/releases/download/v2.6.9/lex-v2.6.9.tar.gz
-curl -LO https://github.com/elcafe7/lex/releases/download/v2.6.9/lex-v2.6.9.tar.gz.sha256
-shasum -a 256 -c lex-v2.6.9.tar.gz.sha256
+curl -LO https://github.com/elcafe7/lex/releases/download/v3.0.0/lex-v3.0.0.tar.gz
+curl -LO https://github.com/elcafe7/lex/releases/download/v3.0.0/lex-v3.0.0.tar.gz.sha256
+shasum -a 256 -c lex-v3.0.0.tar.gz.sha256
 ```
 
 ### Update Code
@@ -56,13 +56,34 @@ lex update      # same as: lex --update   and   lex -update
 There is one update command for every kind of install. It updates the Lex program and its data together, then prints one summary with the old and new version of each:
 
 ```text
-Lex CLI:  2.6.8 → 2.6.9 (updated)
-Lex data: 2.6.8 → 2.6.9 (updated)
+Lex CLI:  2.6.9 → 3.0.0 (updated)
+Lex data: 2.6.9 → 3.0.0 (updated)
 ```
 
 - **Git clone:** `lex update` fast-forwards the clone for you (the same as `git pull --ff-only`), runs `./setup.sh` to refresh dependencies, then refreshes the data with the new code. If you have local changes to Lex's own files it stops before changing anything and tells you which ones; commit or stash them and run it again. Files that would block the pull (an old downloaded copy of a data file, for example) are moved to `~/.lex_backups/` first.
 - **npm install:** it upgrades `@n8te_/lex-cli` when a newer version is published, then refreshes the data. If it can't upgrade the CLI (for example, no write permission to the npm prefix), it prints the exact `npm install -g ...` command to run.
 - **Release download (an unpacked `lex-vX.Y.Z.tar.gz`):** it downloads the newest release, checks its published SHA-256, and unpacks it over the folder (refusing an archive that is too large or whose `lex.py` version doesn't match the release tag). Your own files are left alone and replaced code files are kept in `~/.lex_backups/`. If anything fails part-way, your files are put back. This is a checksum check only: it confirms the download matches the SHA-256 published beside it on the same GitHub release, which catches corruption in transit, but it is not a signature or attestation check. To verify where a release came from, follow [Release verification](https://github.com/elcafe7/lex/blob/main/docs/RELEASE_VERIFICATION.md).
+
+**Code and data update separately.**
+
+- **Code** (the Lex program) reaches you through a release: a GitHub release
+  such as `v3.0.0`, published when the maintainer pushes that tag, plus the
+  matching `@n8te_/lex-cli` version on npm, which is published by hand after
+  the GitHub release exists. Changes merged to `main` before that are not in
+  any release yet.
+- **Data** (Bible texts, commentaries and the other files under
+  `runtime-data/`) comes from `manifest.json` on the `main` branch. `lex update`
+  compares your files with that manifest and downloads only the ones that
+  changed. A data change merged to `main` therefore reaches you the next time
+  you run `lex update`, even if no new release has been published and your
+  program is still an older version. Lex does not check for updates on its own
+  while you read or search.
+
+| Your install | Where `lex update` gets new code |
+|---|---|
+| Git clone | The branch your clone follows, normally `main` (so it can be ahead of the latest release). |
+| npm (`@n8te_/lex-cli`) | npm. It upgrades the launcher when npm has a newer `@n8te_/lex-cli`; the new launcher then downloads the newest GitHub release into a fresh folder named after its own version. Until a newer launcher is on npm, the cached copy stays as it is. |
+| Release download (an unpacked `lex-vX.Y.Z.tar.gz`) | The newest GitHub release. |
 
 ## Reference syntax
 
@@ -211,7 +232,8 @@ Scopes resolve to the active edition's own book names (ESV "Psalm", Geneva "Ps",
 
 | Command | Purpose |
 |---|---|
-| `lex commentary John 3:16` | Show local commentary notes for a verse (Matthew Henry and John Calvin). |
+| `lex commentary John 3:16` | Show local commentary notes for a verse (Matthew Henry, John Calvin, Matthew Poole and John Gill). |
+| `lex commentary Psalm 23` | Commentary on a Psalm. Editions that spell the book "Psalm" or "Ps" find the notes stored under "Psalms". |
 | `lex commentary Romans 1` | Show local commentary notes for a chapter. |
 | `lex creed` | Open the creed and confession navigator. The Apostles', Nicene, Athanasian and Chalcedonian creeds show as numbered lines, original language beside English. |
 | `lex creed nicene` | Open a specific creed or confession by search term. |
@@ -265,7 +287,7 @@ Lex writes exports under `~/Documents/lex_exports`. Study packets go under `~/Do
 
 ## Bible versions
 
-Lex ships eight Bible editions. The default is the ESV.
+Lex ships nine Bible editions. The default is the ESV.
 
 | ID | Edition |
 |---|---|
@@ -276,6 +298,7 @@ Lex ships eight Bible editions. The default is the ESV.
 | `gen` | Geneva Bible (1599) |
 | `dra` | Douay-Rheims (1899 American Edition) |
 | `lxx` | Septuagint (Rahlfs 1935) |
+| `brenton` | Brenton English Septuagint (1851): Old Testament and Apocrypha, no New Testament. Septuagint numbering, like `lxx`. See [editions/BRENTON.md](https://github.com/elcafe7/lex/blob/main/docs/editions/BRENTON.md). |
 | `vulg` or `vulgate` | Clementine Vulgate |
 
 `dra` includes the 73-book Catholic canon. Book names match the other English

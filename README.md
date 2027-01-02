@@ -59,7 +59,7 @@ Lex puts several Bible versions, interlinear study (the original Greek and Hebre
 | Look up a Greek or Hebrew word | `lex strongs G3056` |
 | Give an AI assistant clean, labelled output | `lex --json John 3:16` |
 
-Current version: `2.6.9`
+Current version: `3.0.0`
 
 ## 📚 Documentation
 Organised around what you want to do, with a screenshot or sample output for each:
@@ -84,9 +84,10 @@ Organised around what you want to do, with a screenshot or sample output for eac
 
 | Feature | Description |
 | :--- | :--- |
-| **Multi-Version** | ESV, KJV (1769 & 1611), NASB '95, Geneva 1599, Douay-Rheims 1899, Septuagint (LXX), and Vulgate. Pick one for a single command with `-B` (for example `lex -B dra John 3:16`). |
+| **Multi-Version** | ESV, KJV (1769 & 1611), NASB '95, Geneva 1599, Douay-Rheims 1899, Septuagint (LXX), Brenton's English Septuagint (1851), and Vulgate. Pick one for a single command with `-B` (for example `lex -B dra John 3:16`). |
 | **Unified Nave's** | Look up topics (e.g., `lex naves grace`) or find topical associations for any verse (e.g., `lex naves John 3:16`). |
 | **Interlinear Study** | Source text, transliteration, and lexicon notes in a surgically precise terminal view. |
+| **Commentaries** | `lex commentary John 3:16` shows Matthew Henry, John Calvin, Matthew Poole and John Gill, including all 150 Psalms in Matthew Henry. |
 | **Verse Web** | Visualize local cross-reference connections ranked by relevance with instant previews. |
 | **Historical Creeds** | The Apostles', Nicene, Athanasian and Chalcedonian creeds, shown line by line with the original Latin or Greek beside the English, plus the Westminster Confession and other major documents. |
 | **Modern Aesthetics** | Auto-detecting light/dark themes with high-contrast, "Blueprint Technical" or "Studio Light" palettes. |
@@ -178,9 +179,9 @@ If you are installing from a GitHub release archive instead of `git clone`, use
 the release checksum sidecar before unpacking:
 
 ```bash
-curl -LO https://github.com/elcafe7/lex/releases/download/v2.6.9/lex-v2.6.9.tar.gz
-curl -LO https://github.com/elcafe7/lex/releases/download/v2.6.9/lex-v2.6.9.tar.gz.sha256
-shasum -a 256 -c lex-v2.6.9.tar.gz.sha256
+curl -LO https://github.com/elcafe7/lex/releases/download/v3.0.0/lex-v3.0.0.tar.gz
+curl -LO https://github.com/elcafe7/lex/releases/download/v3.0.0/lex-v3.0.0.tar.gz.sha256
+shasum -a 256 -c lex-v3.0.0.tar.gz.sha256
 ```
 
 </details>
@@ -236,8 +237,8 @@ lex update        # same as: lex --update   and   lex -update
 It works the same for every install and ends with one summary:
 
 ```text
-Lex CLI:  2.6.8 → 2.6.9 (updated)
-Lex data: 2.6.8 → 2.6.9 (updated)
+Lex CLI:  2.6.9 → 3.0.0 (updated)
+Lex data: 2.6.9 → 3.0.0 (updated)
 ```
 
 - **Git clones:** `lex update` fast-forwards your clone (like `git pull --ff-only`),
@@ -254,6 +255,14 @@ Lex data: 2.6.8 → 2.6.9 (updated)
   on the same release (catching corruption in transit), but it is not a
   signature or attestation check. To verify where a release came from, see
   [Release verification](docs/RELEASE_VERIFICATION.md).
+
+**Code and data update separately.** New code reaches you through a release (a
+GitHub release such as `v3.0.0` plus the matching `@n8te_/lex-cli` on npm, which is
+published by hand after the GitHub release). New data comes from `manifest.json` on
+the `main` branch, so a data change merged there reaches you the next time you run
+`lex update`, even if your program is still an older version. On an npm install,
+`lex update` gets new code only when a newer `@n8te_/lex-cli` is on npm. Details:
+[Full command reference](docs/full-command-reference.md#update-lex-code-and-data-together).
 
 </details>
 
@@ -348,6 +357,33 @@ newest published VirusTotal Markdown report:
 <!-- security-reports:start -->
 Latest: `v2.6.9` on 2026-11-19 01:03:28 UTC, result **pass** ([summary](security/reports/v2.6.9_20261119T010328Z/summary.md)). All runs: [security/README.md](security/README.md).
 <!-- security-reports:end -->
+
+</details>
+
+---
+
+## 🛡️ Security and trust
+
+<details>
+<summary><b>Show the checks every change and every release goes through</b></summary>
+
+| Check | What it does | Where it runs |
+|---|---|---|
+| [VirusTotal](security/reports/virustotal-latest.md) | Uploads the release archive (`lex-v<VERSION>.tar.gz`) to VirusTotal and records each engine's verdict with a link to the report. A detection blocks the release. | Release workflow, before publishing |
+| [OSV-Scanner](https://google.github.io/osv-scanner/) | Checks the release's Python dependencies and SBOM against the [OSV database](https://osv.dev). Any scored advisory blocks the release. | Release workflow |
+| [Bandit](https://github.com/PyCQA/bandit) | Python static analysis. Medium or high severity findings block the release. | Pull requests, pushes to `main`, weekly, and the release workflow |
+| [Gitleaks](https://github.com/gitleaks/gitleaks) | Secret scan of the git history (output redacted). Any finding blocks the release. | Pull requests, pushes to `main`, weekly, and the release workflow |
+| [CodeQL](https://github.com/elcafe7/lex/security/code-scanning) | GitHub's code scanning for Python and GitHub Actions. | Pull requests, pushes to `main`, weekly |
+| [zizmor](https://github.com/zizmorcore/zizmor) | Audits the GitHub Actions workflows. Findings appear as code scanning alerts. | Pull requests, pushes to `main`, weekly |
+| [Atheris fuzzing](fuzz/README.md) | Fuzzes command-line parsing and the path-boundary checks. A crash fails the run. | Pull requests that touch the fuzzed code, pushes to `main`, weekly |
+| GitHub secret scanning and push protection | Blocks pushes that contain known secret formats. | Every push |
+| [OpenSSF Scorecard](https://scorecard.dev/viewer/?uri=github.com/elcafe7/lex) | Scores the repository's security practices. The badge at the top of this page shows the current score. | Weekly |
+
+Each published release gets a report folder under `security/reports/` with the
+results of these checks ([index](security/README.md)). Every release also ships
+SHA-256 checksums, an SBOM and signed build provenance; see
+[Verification](#-verification) above. To report a security problem privately,
+see [SECURITY.md](SECURITY.md).
 
 </details>
 
@@ -538,7 +574,7 @@ JSON is a plain-text way to write down information so a computer can read it wit
 lex --json John 3:16 | jq .
 ```
 
-That prints the one-line answer spread out so it is easy to read (the `jq .` part does the spreading; see the next section). This is the real output from Lex 2.6.9:
+That prints the one-line answer spread out so it is easy to read (the `jq .` part does the spreading; see the next section). This is the real output from Lex 3.0.0:
 
 <details>
 <summary><b>See the full answer</b></summary>
@@ -546,7 +582,7 @@ That prints the one-line answer spread out so it is easy to read (the `jq .` par
 ```json
 {
   "schema_version": 1,
-  "lex_version": "2.6.9",
+  "lex_version": "3.0.0",
   "command": "read",
   "edition": "esv",
   "edition_name": "English Standard Version",
@@ -629,7 +665,7 @@ A search answer looks like this (the long list of New Testament books under `sco
 ```json
 {
   "schema_version": 1,
-  "lex_version": "2.6.9",
+  "lex_version": "3.0.0",
   "command": "search",
   "edition": "esv",
   "edition_name": "English Standard Version",
@@ -710,7 +746,7 @@ Why bother? The assistant gets the real text from your own Bible data, with the 
 ```json
 {
   "schema_version": 1,
-  "lex_version": "2.6.9",
+  "lex_version": "3.0.0",
   "error": {
     "code": "not_found",
     "message": "No verse or chapter found for: Nowhere 9:9",

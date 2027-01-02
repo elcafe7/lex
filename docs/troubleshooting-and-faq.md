@@ -66,9 +66,11 @@ With `--json` the same information comes back as `{"error": {"code", "message", 
 
 **Is it free?** Yes. The code is MIT licensed. Bible texts and lexicons keep their own licenses; see the [licensing notes](https://github.com/elcafe7/lex/blob/main/docs/LICENSING.md).
 
-**How do I update?** Type `lex update` (`lex --update` and `lex -update` are the same command). It updates Lex and its data together on every kind of install (Git clone, npm, or release download) and tells you the old and new version of each. On a Git clone it does the `git pull` and `./setup.sh` for you, and stops without changing anything if you have local edits to Lex's files.
+**How do I update?** Type `lex update` (`lex --update` and `lex -update` are the same command). It updates Lex and its data together on every kind of install (Git clone, npm, or release download) and tells you the old and new version of each. On a Git clone it does the `git pull` and `./setup.sh` for you, and stops without changing anything if you have local edits to Lex's files. See [Update Lex](#full-command-reference) in the Full command reference for where new code and new data come from.
 
-**Which Bible versions are included?** Eight: ESV, KJV (1769 and 1611), NASB 1995, Geneva 1599, Douay-Rheims 1899, the Septuagint, and the Clementine Vulgate. See [Read a passage](read-a-passage.md).
+**Which commentaries are included?** Four: Matthew Henry, John Calvin, Matthew Poole and John Gill. Try `lex commentary Psalm 23`.
+
+**Which Bible versions are included?** Nine: ESV, KJV (1769 and 1611), NASB 1995, Geneva 1599, Douay-Rheims 1899, the Septuagint (Greek), Brenton's English Septuagint (1851), and the Clementine Vulgate. See [Read a passage](read-a-passage.md).
 
 **Where does Lex keep my settings and history?** In small files in your home folder: `~/.lex_config.json` (default Bible and theme), `~/.lex_history`, and `~/.lex_query_history`. `lex history --clear` clears the command history.
 
@@ -77,3 +79,19 @@ With `--json` the same information comes back as `{"error": {"code", "message", 
 **Is there a version for the browser?** Yes: [Lex Web](https://apocalypse.press/lex-web/).
 
 **Found a bug or have an idea?** Please [open an issue](https://github.com/elcafe7/lex/issues). Security problems go through the [private reporting steps](https://github.com/elcafe7/lex/security/policy).
+
+### Security and trust
+
+Lex releases are built and checked by GitHub Actions, and nothing is published if a check fails.
+
+| Check | What it does |
+|---|---|
+| [VirusTotal](https://github.com/elcafe7/lex/blob/main/security/reports/virustotal-latest.md) | Scans the release archive on VirusTotal before it is published. The linked report is the latest published scan. |
+| [OpenSSF Scorecard](https://scorecard.dev/viewer/?uri=github.com/elcafe7/lex) | Scores the repository's security practices: [Scorecard badge](https://api.scorecard.dev/projects/github.com/elcafe7/lex/badge). |
+| OSV-Scanner | Checks the release's Python dependencies against the [OSV database](https://osv.dev). |
+| Bandit, CodeQL | Static analysis of the Python code. |
+| Gitleaks, GitHub secret scanning and push protection | Look for secrets in the git history and block pushes that contain them. |
+| zizmor | Audits the GitHub Actions workflows. |
+| Atheris fuzzing | Feeds random input to command-line parsing and path checks. |
+
+Each release also ships SHA-256 checksums, an SBOM (software bill of materials) and signed build provenance; see [Release verification](https://github.com/elcafe7/lex/blob/main/docs/RELEASE_VERIFICATION.md). Per-release reports are in [security/README.md](https://github.com/elcafe7/lex/blob/main/security/README.md). Security problems can be reported privately through the [security policy](https://github.com/elcafe7/lex/security/policy).

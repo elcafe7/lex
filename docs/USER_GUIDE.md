@@ -393,8 +393,8 @@ lex update      # same as: lex --update   and   lex -update
 It prints one summary with the old and new version of each:
 
 ```text
-Lex CLI:  2.6.8 → 2.6.9 (updated)
-Lex data: 2.6.8 → 2.6.9 (updated)
+Lex CLI:  2.6.9 → 3.0.0 (updated)
+Lex data: 2.6.9 → 3.0.0 (updated)
 ```
 
 - **Git clone:** `lex update` fast-forwards the clone (like `git pull --ff-only`),
@@ -412,6 +412,11 @@ Lex data: 2.6.8 → 2.6.9 (updated)
 
 Data files are verified with hashes from `manifest.json`; only changed files
 are downloaded.
+
+Code and data update separately. New code reaches you through a release (a GitHub
+release plus the matching npm launcher). New data comes from `manifest.json` on the
+`main` branch, so a data change merged there reaches you the next time you run
+`lex update`, even if your program is still an older version.
 
 ## Credits And Licenses
 
