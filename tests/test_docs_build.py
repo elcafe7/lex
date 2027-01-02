@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 elcafe7
+# SPDX-License-Identifier: MIT
 """The docs pages in docs/*.md are the source; lex-docs.md and lex-docs.html are
 generated from them by scripts/build_docs.py. These tests fail if they drift."""
 

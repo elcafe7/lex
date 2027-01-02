@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 elcafe7
+# SPDX-License-Identifier: MIT
 """Tests for option dash aliases, help spellings, and --help completeness.
 
 Known long options accept one dash or two (`-json` / `--json`). Single-letter

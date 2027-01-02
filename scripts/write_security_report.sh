@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2026 elcafe7
+# SPDX-License-Identifier: MIT
 # Write one dated security report folder for a release run.
 #
 # Usage: write_security_report.sh <out-root>

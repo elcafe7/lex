@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2026 elcafe7
+# SPDX-License-Identifier: MIT
 # Lex command installer. Clone the repo wherever you want Lex to live, then run
 # this script from that clone. Runtime data stays in the clone; Python
 # dependencies stay in a repo-local virtual environment.

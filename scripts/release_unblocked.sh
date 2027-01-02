@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2026 elcafe7
+# SPDX-License-Identifier: MIT
 # After a clean release, close any open "Release blocked: <tag>" issue.
 # Usage: release_unblocked.sh <tag>   Env: GH_TOKEN, GH_REPO, RUN_URL
 set -euo pipefail

@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 elcafe7
+# SPDX-License-Identifier: MIT
 """Summarise a Bandit JSON report and gate a release (or a PR) on it.
 
 Usage: bandit_gate.py <bandit.json> <report.md> [--title T] [--release TAG]

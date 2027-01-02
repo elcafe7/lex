@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2026 elcafe7
+# SPDX-License-Identifier: MIT
 # Open (or update) the "Release blocked" issue when a release check fails.
 #
 # Usage: release_blocked_issue.sh <tag> <reports-dir>

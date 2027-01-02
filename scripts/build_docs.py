@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 elcafe7
+# SPDX-License-Identifier: MIT
 """Build the single-file docs from the task pages in docs/*.md.
 
 Source of truth: docs/README.md (index) plus one Markdown page per task, listed

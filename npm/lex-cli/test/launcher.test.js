@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 elcafe7
+// SPDX-License-Identifier: MIT
 "use strict";
 
 const assert = require("node:assert/strict");

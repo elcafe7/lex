@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 elcafe7
+# SPDX-License-Identifier: MIT
 """Regression tests for issue #2: study mode and the interlinear data.
 
 Study mode reads runtime-data/esv-data/data/esv/esv-interlinear.json and

@@ -1,4 +1,6 @@
 #!/bin/bash
+# SPDX-FileCopyrightText: 2026 elcafe7
+# SPDX-License-Identifier: MIT
 # Lex Windows build script: builds a standalone one-file lex.exe with
 # PyInstaller. Run it on Windows (Git Bash) or under wine with Python
 # installed; it is a manual helper, not part of the release workflow.

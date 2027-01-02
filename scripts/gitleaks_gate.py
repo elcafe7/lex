@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 elcafe7
+# SPDX-License-Identifier: MIT
 """Summarise a redacted Gitleaks JSON report and gate a release (or a PR) on it.
 
 Usage: gitleaks_gate.py <gitleaks.json> <report.md> [--title T] [--release TAG]

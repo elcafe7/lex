@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2026 elcafe7
+# SPDX-License-Identifier: MIT
 # Report which `lex` command your shell runs (issue #1).
 #
 # Many systems already have a `lex` on PATH: the flex lexical-analyzer

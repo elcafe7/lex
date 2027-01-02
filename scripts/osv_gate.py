@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 elcafe7
+# SPDX-License-Identifier: MIT
 """Summarise an OSV-Scanner JSON report and gate a release on it.
 
 Usage: osv_gate.py <osv.json> <report.md> [--threshold 7.0] [--title T]

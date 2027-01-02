@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 elcafe7
+# SPDX-License-Identifier: MIT
 import unittest
 
 from scripts.protected_server_reference_check import added_locations

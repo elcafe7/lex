@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2026 elcafe7
+# SPDX-License-Identifier: MIT
 # Write the "VirusTotal: not run" note for a VT check that was turned on
 # (ENABLE_VIRUSTOTAL = 'true') but could not scan. The release is blocked;
 # this file is what the "Release blocked" issue and the blocked security

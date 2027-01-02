@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 elcafe7
+# SPDX-License-Identifier: MIT
 """
 Manifest Generator
 Scans Lex runtime data and generates manifest.json with SHA-256 hashes for the

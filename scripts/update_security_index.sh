@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2026 elcafe7
+# SPDX-License-Identifier: MIT
 # Rebuild security/README.md (index of every run, newest first) and
 # security/latest.json from security/reports/*/report.json, refresh the
 # "Security reports" block in the main README between the markers

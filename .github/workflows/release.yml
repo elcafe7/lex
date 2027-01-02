@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 elcafe7
+# SPDX-License-Identifier: MIT
 # Release verification for the Lex CLI.
 #
 # Tag push (v*): build the release archive with scripts/build_npm_release.sh
