@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2026 elcafe7
+# SPDX-License-Identifier: MIT
 # Run Bandit (Python static analysis) over the repository and gate on it.
 #
 # Usage: bandit_check.sh <out-dir>

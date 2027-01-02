@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// SPDX-FileCopyrightText: 2026 elcafe7
+// SPDX-License-Identifier: MIT
 
 "use strict";
 

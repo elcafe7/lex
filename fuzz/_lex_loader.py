@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 elcafe7
+# SPDX-License-Identifier: MIT
 """Shared helpers for the Atheris fuzz harnesses (issue #36).
 
 Loads lex.py and scripts/safe_paths.py as modules without running the CLI,

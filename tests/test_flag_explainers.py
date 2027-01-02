@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 elcafe7
+# SPDX-License-Identifier: MIT
 """Regression tests for bare flags/subcommands (2.6.6).
 
 Every flag or subcommand that needs an argument must, when run without one,

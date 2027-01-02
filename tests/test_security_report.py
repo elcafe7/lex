@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 elcafe7
+# SPDX-License-Identifier: MIT
 """Security report writer, index and commit scripts (no network, no gh)."""
 
 import hashlib

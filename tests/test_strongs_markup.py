@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 elcafe7
+# SPDX-License-Identifier: MIT
 """Regression tests for the Strong's MarkupError crash (fixed in 2.6.6).
 
 2.6.5 crashed with rich.errors.MarkupError ("closing tag '[/]' ... has nothing

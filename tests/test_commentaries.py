@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 elcafe7
+# SPDX-License-Identifier: MIT
 """Tests for Matthew Poole and John Gill commentaries (issue #18).
 
 Covers the MySword -> Lex converter (scripts/build_commentary_mybible.py), the

@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 elcafe7
+# SPDX-License-Identifier: MIT
 """Tests for friendly errors: when a command fails, Lex says why in plain words
 and suggests the corrected command.
 

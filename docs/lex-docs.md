@@ -1,6 +1,6 @@
 # Lex CLI Docs
 
-*Local-first Bible study CLI* · Docs for Lex 2.6.9 · Web version: <https://apocalypse.press/lex/docs/>
+*Local-first Bible study CLI* · Docs for Lex 3.0.0 · Web version: <https://apocalypse.press/lex/docs/>
 
 Lex lets you read, search, and study the Bible from your computer's terminal, with no internet connection or account needed.
 
@@ -59,7 +59,7 @@ To get the newest version later, type `lex update`. It updates Lex and its data 
 
 ## Read a passage
 
-Read any verse, chapter, or range, in any of eight Bible versions, without a browser.
+Read any verse, chapter, or range, in any of nine Bible versions, without a browser.
 
 ```sh
 lex John 3:16
@@ -81,6 +81,7 @@ Add `-B` to use a different version for one command:
 lex -B kjv John 3:16      # King James Version
 lex -B dra John 3:16      # Douay-Rheims (includes the Catholic books)
 lex -B lxx Genesis 1:1    # Septuagint (Greek)
+lex -B brenton Genesis 1:1  # Brenton's English Septuagint (1851)
 ```
 
 To change the version Lex uses every time, set a default with `-v`:
@@ -98,6 +99,7 @@ lex -v nasb
 | `gen` | Geneva Bible (1599) |
 | `dra` | Douay-Rheims (1899 American Edition) |
 | `lxx` | Septuagint (Rahlfs 1935) |
+| `brenton` | Brenton English Septuagint (1851), Old Testament and Apocrypha |
 | `vulg` | Clementine Vulgate |
 
 Next: [Look up a word](#look-up-a-word) or [Study mode](#study-mode).
@@ -209,9 +211,12 @@ lex web Romans 1:1
 ### Commentary and manuscripts
 
 ```sh
-lex commentary John 3:16      # Matthew Henry and John Calvin
+lex commentary John 3:16      # four commentaries
+lex commentary Psalm 23       # Henry on all 150 Psalms
 lex manuscript John 1:1       # which ancient manuscripts read what
 ```
+
+Commentary notes come from four public-domain works, each in its own colour: Matthew Henry (blue), John Calvin (magenta), Matthew Poole's *English Annotations* (green) and John Gill's *Exposition of the Entire Bible* (yellow). A chapter lookup also shows the chapter and book introductions.
 
 ### Export your study
 
@@ -264,12 +269,12 @@ JSON is a plain-text way to write down information so a computer can read it wit
 lex --json John 3:16 | jq .
 ```
 
-That prints the one-line answer spread out so it is easy to read (the `jq .` part does the spreading; see the next section). This is the real output from Lex 2.6.9:
+That prints the one-line answer spread out so it is easy to read (the `jq .` part does the spreading; see the next section). This is the real output from Lex 3.0.0:
 
 ```json
 {
   "schema_version": 1,
-  "lex_version": "2.6.9",
+  "lex_version": "3.0.0",
   "command": "read",
   "edition": "esv",
   "edition_name": "English Standard Version",
@@ -344,7 +349,7 @@ A search answer looks like this (the long list of New Testament books under `sco
 ```json
 {
   "schema_version": 1,
-  "lex_version": "2.6.9",
+  "lex_version": "3.0.0",
   "command": "search",
   "edition": "esv",
   "edition_name": "English Standard Version",
@@ -425,7 +430,7 @@ Why bother? The assistant gets the real text from your own Bible data, with the 
 ```json
 {
   "schema_version": 1,
-  "lex_version": "2.6.9",
+  "lex_version": "3.0.0",
   "error": {
     "code": "not_found",
     "message": "No verse or chapter found for: Nowhere 9:9",
@@ -505,9 +510,11 @@ With `--json` the same information comes back as `{"error": {"code", "message", 
 
 **Is it free?** Yes. The code is MIT licensed. Bible texts and lexicons keep their own licenses; see the [licensing notes](https://github.com/elcafe7/lex/blob/main/docs/LICENSING.md).
 
-**How do I update?** Type `lex update` (`lex --update` and `lex -update` are the same command). It updates Lex and its data together on every kind of install (Git clone, npm, or release download) and tells you the old and new version of each. On a Git clone it does the `git pull` and `./setup.sh` for you, and stops without changing anything if you have local edits to Lex's files.
+**How do I update?** Type `lex update` (`lex --update` and `lex -update` are the same command). It updates Lex and its data together on every kind of install (Git clone, npm, or release download) and tells you the old and new version of each. On a Git clone it does the `git pull` and `./setup.sh` for you, and stops without changing anything if you have local edits to Lex's files. See "Update Lex" in the [Full command reference](#full-command-reference) for where new code and new data come from.
 
-**Which Bible versions are included?** Eight: ESV, KJV (1769 and 1611), NASB 1995, Geneva 1599, Douay-Rheims 1899, the Septuagint, and the Clementine Vulgate. See [Read a passage](#read-a-passage).
+**Which commentaries are included?** Four: Matthew Henry, John Calvin, Matthew Poole and John Gill. Try `lex commentary Psalm 23`.
+
+**Which Bible versions are included?** Nine: ESV, KJV (1769 and 1611), NASB 1995, Geneva 1599, Douay-Rheims 1899, the Septuagint (Greek), Brenton's English Septuagint (1851), and the Clementine Vulgate. See [Read a passage](#read-a-passage).
 
 **Where does Lex keep my settings and history?** In small files in your home folder: `~/.lex_config.json` (default Bible and theme), `~/.lex_history`, and `~/.lex_query_history`. `lex history --clear` clears the command history.
 
@@ -516,6 +523,22 @@ With `--json` the same information comes back as `{"error": {"code", "message", 
 **Is there a version for the browser?** Yes: [Lex Web](https://apocalypse.press/lex-web/).
 
 **Found a bug or have an idea?** Please [open an issue](https://github.com/elcafe7/lex/issues). Security problems go through the [private reporting steps](https://github.com/elcafe7/lex/security/policy).
+
+#### Security and trust
+
+Lex releases are built and checked by GitHub Actions, and nothing is published if a check fails.
+
+| Check | What it does |
+|---|---|
+| [VirusTotal](https://github.com/elcafe7/lex/blob/main/security/reports/virustotal-latest.md) | Scans the release archive on VirusTotal before it is published (enabled for this repository); a malicious verdict from any engine blocks the release. The linked report is the latest published scan. |
+| [OpenSSF Scorecard](https://scorecard.dev/viewer/?uri=github.com/elcafe7/lex) | Scores the repository's security practices: [Scorecard badge](https://api.scorecard.dev/projects/github.com/elcafe7/lex/badge). |
+| OSV-Scanner | Checks the release's Python dependencies against the [OSV database](https://osv.dev). |
+| Bandit, CodeQL | Static analysis of the Python code. |
+| Gitleaks, GitHub secret scanning and push protection | Look for secrets in the git history and block pushes that contain them. |
+| zizmor | Audits the GitHub Actions workflows. |
+| Atheris fuzzing | Feeds random input to command-line parsing and path checks. |
+
+Each release also ships SHA-256 checksums, an SBOM (software bill of materials) and signed build provenance; see [Release verification](https://github.com/elcafe7/lex/blob/main/docs/RELEASE_VERIFICATION.md). Per-release reports are in [security/README.md](https://github.com/elcafe7/lex/blob/main/security/README.md). Security problems can be reported privately through the [security policy](https://github.com/elcafe7/lex/security/policy).
 
 ## Full command reference
 
@@ -554,9 +577,9 @@ lex --version       # Lex application version
 To install from a GitHub release archive instead of `git clone`, check the archive against its checksum file before unpacking:
 
 ```sh
-curl -LO https://github.com/elcafe7/lex/releases/download/v2.6.9/lex-v2.6.9.tar.gz
-curl -LO https://github.com/elcafe7/lex/releases/download/v2.6.9/lex-v2.6.9.tar.gz.sha256
-shasum -a 256 -c lex-v2.6.9.tar.gz.sha256
+curl -LO https://github.com/elcafe7/lex/releases/download/v3.0.0/lex-v3.0.0.tar.gz
+curl -LO https://github.com/elcafe7/lex/releases/download/v3.0.0/lex-v3.0.0.tar.gz.sha256
+shasum -a 256 -c lex-v3.0.0.tar.gz.sha256
 ```
 
 #### Update Code
@@ -575,13 +598,34 @@ lex update      # same as: lex --update   and   lex -update
 There is one update command for every kind of install. It updates the Lex program and its data together, then prints one summary with the old and new version of each:
 
 ```text
-Lex CLI:  2.6.8 → 2.6.9 (updated)
-Lex data: 2.6.8 → 2.6.9 (updated)
+Lex CLI:  2.6.9 → 3.0.0 (updated)
+Lex data: 2.6.9 → 3.0.0 (updated)
 ```
 
 - **Git clone:** `lex update` fast-forwards the clone for you (the same as `git pull --ff-only`), runs `./setup.sh` to refresh dependencies, then refreshes the data with the new code. If you have local changes to Lex's own files it stops before changing anything and tells you which ones; commit or stash them and run it again. Files that would block the pull (an old downloaded copy of a data file, for example) are moved to `~/.lex_backups/` first.
 - **npm install:** it upgrades `@n8te_/lex-cli` when a newer version is published, then refreshes the data. If it can't upgrade the CLI (for example, no write permission to the npm prefix), it prints the exact `npm install -g ...` command to run.
 - **Release download (an unpacked `lex-vX.Y.Z.tar.gz`):** it downloads the newest release, checks its published SHA-256, and unpacks it over the folder (refusing an archive that is too large or whose `lex.py` version doesn't match the release tag). Your own files are left alone and replaced code files are kept in `~/.lex_backups/`. If anything fails part-way, your files are put back. This is a checksum check only: it confirms the download matches the SHA-256 published beside it on the same GitHub release, which catches corruption in transit, but it is not a signature or attestation check. To verify where a release came from, follow [Release verification](https://github.com/elcafe7/lex/blob/main/docs/RELEASE_VERIFICATION.md).
+
+**Code and data update separately.**
+
+- **Code** (the Lex program) reaches you through a release: a GitHub release
+  such as `v3.0.0`, published when the maintainer pushes that tag, plus the
+  matching `@n8te_/lex-cli` version on npm, which is published by hand after
+  the GitHub release exists. Changes merged to `main` before that are not in
+  any release yet.
+- **Data** (Bible texts, commentaries and the other files under
+  `runtime-data/`) comes from `manifest.json` on the `main` branch. `lex update`
+  compares your files with that manifest and downloads only the ones that
+  changed. A data change merged to `main` therefore reaches you the next time
+  you run `lex update`, even if no new release has been published and your
+  program is still an older version. Lex does not check for updates on its own
+  while you read or search.
+
+| Your install | Where `lex update` gets new code |
+|---|---|
+| Git clone | The branch your clone follows, normally `main` (so it can be ahead of the latest release). |
+| npm (`@n8te_/lex-cli`) | npm. It upgrades the launcher when npm has a newer `@n8te_/lex-cli`; the new launcher then downloads the newest GitHub release into a fresh folder named after its own version. Until a newer launcher is on npm, the cached copy stays as it is. |
+| Release download (an unpacked `lex-vX.Y.Z.tar.gz`) | The newest GitHub release. |
 
 ### Reference syntax
 
@@ -730,7 +774,8 @@ Scopes resolve to the active edition's own book names (ESV "Psalm", Geneva "Ps",
 
 | Command | Purpose |
 |---|---|
-| `lex commentary John 3:16` | Show local commentary notes for a verse (Matthew Henry and John Calvin). |
+| `lex commentary John 3:16` | Show local commentary notes for a verse (Matthew Henry, John Calvin, Matthew Poole and John Gill). |
+| `lex commentary Psalm 23` | Commentary on a Psalm. Editions that spell the book "Psalm" or "Ps" find the notes stored under "Psalms". |
 | `lex commentary Romans 1` | Show local commentary notes for a chapter. |
 | `lex creed` | Open the creed and confession navigator. The Apostles', Nicene, Athanasian and Chalcedonian creeds show as numbered lines, original language beside English. |
 | `lex creed nicene` | Open a specific creed or confession by search term. |
@@ -784,7 +829,7 @@ Lex writes exports under `~/Documents/lex_exports`. Study packets go under `~/Do
 
 ### Bible versions
 
-Lex ships eight Bible editions. The default is the ESV.
+Lex ships nine Bible editions. The default is the ESV.
 
 | ID | Edition |
 |---|---|
@@ -795,6 +840,7 @@ Lex ships eight Bible editions. The default is the ESV.
 | `gen` | Geneva Bible (1599) |
 | `dra` | Douay-Rheims (1899 American Edition) |
 | `lxx` | Septuagint (Rahlfs 1935) |
+| `brenton` | Brenton English Septuagint (1851): Old Testament and Apocrypha, no New Testament. Septuagint numbering, like `lxx`. See [editions/BRENTON.md](https://github.com/elcafe7/lex/blob/main/docs/editions/BRENTON.md). |
 | `vulg` or `vulgate` | Clementine Vulgate |
 
 `dra` includes the 73-book Catholic canon. Book names match the other English
@@ -852,7 +898,7 @@ A normal checkout resolves data under `runtime-data/`. If the runtime bundle is 
 | Path | Use |
 |---|---|
 | `runtime-data/lexicon.db` | Legacy combined data and update sentinel. |
-| `runtime-data/bible_versions/*.db` | Per-edition Bible text for read and search: `esv`, `kjv`, `kj16`, `nasb`, `gen` (Geneva 1599), `dra` (Douay-Rheims 1899), `lxx`, `vulg`. |
+| `runtime-data/bible_versions/*.db` | Per-edition Bible text for read and search: `esv`, `kjv`, `kj16`, `nasb`, `gen` (Geneva 1599), `dra` (Douay-Rheims 1899), `lxx`, `brenton` (Brenton English Septuagint 1851), `vulg`. |
 | `runtime-data/esv-data/data/esv/esv-interlinear.json` | ESV-backed Hebrew/Greek interlinear rows. |
 | `runtime-data/esv-data/data/interlinear/strongs.json` | Interlinear Strong's metadata. |
 | `runtime-data/lxx.db` | In-progress LXX morphology study data. |
@@ -861,7 +907,7 @@ A normal checkout resolves data under `runtime-data/`. If the runtime bundle is 
 | `runtime-data/strongs_refs.db` | Reverse Strong's verse usage, built from the ESV interlinear data by `scripts/build_strongs_refs_db.py`. |
 | `runtime-data/naves.db` | Nave's Topical Bible. |
 | `runtime-data/places.db` | Place data. |
-| `runtime-data/commentaries/*.db` | Matthew Henry and John Calvin commentaries. |
+| `runtime-data/commentaries/*.db` | Matthew Henry, John Calvin, Matthew Poole and John Gill commentaries. |
 | `runtime-data/dictionary.db` | Dictionary entries. |
 | `runtime-data/encyclopedia.db` | ISBE encyclopedia entries. |
 | `runtime-data/creeds.db` | Creed/confession index rows. |

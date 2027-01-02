@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 elcafe7
+# SPDX-License-Identifier: MIT
 """
 Lex: The Elegant Bible Terminal
 A source-aware, local-first CLI tool for Bible study, language inspection,
@@ -7,6 +9,7 @@ and traversal of the Christian tradition.
 Supports multiple Bible versions, interlinear study, global FTS5 search,
 historical creeds/confessions, and manifest-driven auto-updates.
 """
+import atexit
 import sqlite3
 import os
 import sys
@@ -27,6 +30,7 @@ import tarfile
 import filecmp
 import shutil
 import plistlib
+from pathlib import Path
 from rich.align import Align
 from rich.console import Console, Group
 from rich.panel import Panel
@@ -42,6 +46,7 @@ from rich.markup import escape as rich_escape
 import urllib.request
 from urllib.parse import urlparse
 import hashlib
+import weakref
 
 
 ANGLE_TAG_NAME = re.compile(r"[A-Za-z][A-Za-z0-9]*")
@@ -472,6 +477,7 @@ class LexUpdateManager:
                         f"download verification failed for {rel_path}: "
                         f"expected {expected_hash}/{expected_size}, got {actual_hash}/{actual_size}"
                     )
+                close_open_lex_dbs()
                 os.replace(tmp_path, target_path)
             except Exception as e:
                 if os.path.exists(tmp_path):
@@ -603,6 +609,7 @@ def _backup_slot(backup_root, rel):
 def _move_aside(path, backup_root, rel):
     """Move ``path`` to ``backup_root/rel`` and return the backup path."""
     destination = _backup_slot(backup_root, rel)
+    close_open_lex_dbs()
     shutil.move(path, destination)
     return destination
 
@@ -688,8 +695,10 @@ def git_update(console, base_dir=None, env=None, run_setup=None):
     console.print(f"[info]Updating Lex CLI {old_version} → {new_version} (git, {upstream})…[/]")
     if moved:
         console.print(f"[info]Moved {len(moved)} file(s) out of the way to {rich_escape(backup_root)}.[/]")
+    close_open_lex_dbs()
     code, _, err = _git_out(base_dir, "merge", "--ff-only", "--quiet", tip)
     if code != 0:
+        close_open_lex_dbs()
         for original, backup in moved:
             original = confine_path(original, [base_dir])
             os.makedirs(os.path.dirname(original), exist_ok=True)
@@ -822,6 +831,7 @@ def release_update(console, base_dir=None, env=None, opener=None, run_setup=None
                     replaced.append((target, backup))
                     staged = target + ".lex-new"
                     shutil.copy2(source, staged)
+                    close_open_lex_dbs()
                     os.replace(staged, target)
         except OSError as exc:
             _roll_back(replaced)
@@ -848,6 +858,7 @@ def release_update(console, base_dir=None, env=None, opener=None, run_setup=None
 
 def _roll_back(replaced):
     """Undo a part-finished release update: put each backup back, delete new files."""
+    close_open_lex_dbs()
     for target, backup in reversed(replaced):
         try:
             if backup:
@@ -998,7 +1009,7 @@ def run_update_command(console, manager, env=None, base_dir=None, runner=None, g
 # Lex is currently a single-file CLI that reads several local SQLite/JSON data
 # stores. Keep these paths centralized so future packaging can replace them
 # with config/env-driven paths without touching feature code.
-VERSION = "2.6.9"
+VERSION = "3.0.0"
 # Typographic dashes accepted in references, mapped to ASCII "-".
 REFERENCE_DASH_TRANSLATION = str.maketrans({ch: "-" for ch in "\u2010\u2011\u2012\u2013\u2014\u2015\u2212"})
 HISTORY_FILE = os.path.expanduser("~/.lex_history")
@@ -1936,13 +1947,13 @@ def detect_terminal_theme():
 
     return "dark"
 
-def resolve_theme_mode(raw_argv):
+def resolve_theme_mode(raw_argv, detect_terminal=True):
     if "-light" in raw_argv:
         return "light"
     if "-dark" in raw_argv:
         return "dark"
     if "-auto" in raw_argv:
-        return detect_terminal_theme()
+        return detect_terminal_theme() if detect_terminal else "dark"
 
     env_theme = os.environ.get("LEX_THEME", "").strip().lower()
     if env_theme in {"light", "dark"}:
@@ -1952,7 +1963,7 @@ def resolve_theme_mode(raw_argv):
     if saved_theme in {"light", "dark"}:
         return saved_theme
 
-    return detect_terminal_theme()
+    return detect_terminal_theme() if detect_terminal else "dark"
 
 def has_theme_override(raw_argv):
     if "-auto" in raw_argv:
@@ -2035,7 +2046,7 @@ def build_theme(theme_mode):
         "interlinear.translit": translit_style,
     })
 
-ACTIVE_THEME_MODE = resolve_theme_mode(sys.argv[1:])
+ACTIVE_THEME_MODE = "dark"
 custom_theme = build_theme(ACTIVE_THEME_MODE)
 console_base_style = "rgb(31,31,31) on rgb(249,247,242)" if ACTIVE_THEME_MODE == "light" else "grey93 on grey11"
 
@@ -2127,16 +2138,33 @@ def ask(label, default="q", **kwargs):
         raise SystemExit(0)
 
 
-console = Console(
-    color_system="256",
-    theme=custom_theme,
-    style=console_base_style,
-    no_color=resolve_no_color(sys.argv[1:]),
-    width=detect_console_width(),
-    height=detect_console_height(),
-    file=BackgroundFillWriter(sys.stdout, line_fill_sequence()),
-    emoji=True,
-)
+def build_console():
+    return Console(
+        color_system="256",
+        theme=custom_theme,
+        style=console_base_style,
+        no_color=resolve_no_color(sys.argv[1:]),
+        width=detect_console_width(),
+        height=detect_console_height(),
+        file=BackgroundFillWriter(sys.stdout, line_fill_sequence()),
+        emoji=True,
+    )
+
+
+console = build_console()
+
+
+def initialize_presentation(raw_argv, detect_terminal=True):
+    """Resolve terminal appearance only for commands that render to a person."""
+    global ACTIVE_THEME_MODE, custom_theme, console_base_style, console
+    ACTIVE_THEME_MODE = resolve_theme_mode(raw_argv, detect_terminal=detect_terminal)
+    custom_theme = build_theme(ACTIVE_THEME_MODE)
+    console_base_style = (
+        "rgb(31,31,31) on rgb(249,247,242)"
+        if ACTIVE_THEME_MODE == "light"
+        else "grey93 on grey11"
+    )
+    console = build_console()
 
 def fill_terminal_row(text, style="text"):
     rendered = Text(text, style=style)
@@ -2181,23 +2209,84 @@ def study_lexicon_text(lemma, details):
 # ---------------------------------------------------------------------------
 # Database and application coordinator
 # ---------------------------------------------------------------------------
+_OPEN_LEX_DBS = weakref.WeakSet()
+
+
+def close_open_lex_dbs():
+    """Close command-scoped connections before updates or process shutdown."""
+    for db in tuple(_OPEN_LEX_DBS):
+        db.close()
+
+
+atexit.register(close_open_lex_dbs)
+
+
 class LexDB:
     def __init__(self, db_path):
         self.db_path = db_path
+        self._conn = None
+        _OPEN_LEX_DBS.add(self)
+
+    def _readonly_uri(self):
+        return self._uri_from_path(Path(self.db_path).resolve())
+
+    @staticmethod
+    def _uri_from_path(path):
+        return path.as_uri() + "?mode=ro"
+
+    @property
+    def conn(self):
+        """Open one read-only connection on first use and reuse it thereafter."""
+        if self._conn is None:
+            if self.db_path == ":memory:":
+                self._conn = sqlite3.connect(self.db_path)
+            else:
+                self._conn = sqlite3.connect(self._readonly_uri(), uri=True)
+        return self._conn
 
     def query(self, sql, params=()):
-        with sqlite3.connect(self.db_path) as conn:
-            cursor = conn.cursor()
-            cursor.execute(sql, params)
-            return cursor.fetchall()
+        return self.conn.execute(sql, params).fetchall()
+
+    def query_one(self, sql, params=()):
+        return self.conn.execute(sql, params).fetchone()
+
+    def query_scalar(self, sql, params=(), default=None):
+        row = self.query_one(sql, params)
+        return row[0] if row else default
+
+    def query_iter(self, sql, params=()):
+        """Yield rows without materializing the result set, then release cursor."""
+        cursor = self.conn.execute(sql, params)
+        try:
+            yield from cursor
+        finally:
+            cursor.close()
+
+    def close(self):
+        if self._conn is not None:
+            self._conn.close()
+            self._conn = None
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, _exc_type, _exc_value, _traceback):
+        self.close()
 
     def word_frequencies(self):
         """Return surface-word frequencies from the active Bible text."""
         counts = Counter()
-        with sqlite3.connect(self.db_path) as conn:
-            for (text,) in conn.execute("SELECT text FROM bible"):
-                counts.update(re.findall(r"[A-Za-z]+(?:'[A-Za-z]+)?", text.lower()))
+        for (text,) in self.query_iter("SELECT text FROM bible"):
+            counts.update(re.findall(r"[A-Za-z]+(?:'[A-Za-z]+)?", text.lower()))
         return counts
+
+    def __del__(self):
+        # LexDB instances are command-scoped. Close eagerly when the owning
+        # command releases them, including early SystemExit paths.
+        try:
+            self.close()
+        except Exception:
+            pass
 
 class LexAgent:
     # LexAgent owns all local data access and terminal rendering. The CLI parser
@@ -8305,9 +8394,12 @@ def plain_text(rendered):
 
 def run_plain_cli(raw_argv):
     """Entry point for `lex --plain ...`: run main() into a buffer, print plain text."""
-    global console, FORCE_NON_INTERACTIVE, PLAIN_MODE
+    global ACTIVE_THEME_MODE, custom_theme, console, FORCE_NON_INTERACTIVE, PLAIN_MODE
     PLAIN_MODE = True
     FORCE_NON_INTERACTIVE = True
+    plain_argv = strip_plain_flags(raw_argv)
+    ACTIVE_THEME_MODE = resolve_theme_mode(plain_argv, detect_terminal=False)
+    custom_theme = build_theme(ACTIVE_THEME_MODE)
     buffer = io.StringIO()
     try:
         width = int(os.environ.get("COLUMNS", "")) if os.environ.get("COLUMNS", "").isdigit() else 100
@@ -8317,7 +8409,7 @@ def run_plain_cli(raw_argv):
         file=buffer, theme=custom_theme, no_color=True, color_system=None, width=max(40, width),
         emoji=False, highlight=False, force_terminal=False, force_interactive=False,
     )
-    sys.argv = [sys.argv[0]] + strip_plain_flags(raw_argv)
+    sys.argv = [sys.argv[0]] + plain_argv
     code = 0
     try:
         main()
@@ -8696,6 +8788,14 @@ def main():
         clear_theme_preference()
     elif args.theme_mode:
         save_theme_preference(args.theme_mode)
+
+    if not PLAIN_MODE:
+        interactive_terminal = False
+        try:
+            interactive_terminal = sys.stdout.isatty() and stdin_is_interactive()
+        except (AttributeError, OSError, ValueError):
+            pass
+        initialize_presentation(raw_argv, detect_terminal=interactive_terminal)
 
     # Initialize Update Manager and ensure data exists
     manager = LexUpdateManager(console, data_dir=DATA_DIR)

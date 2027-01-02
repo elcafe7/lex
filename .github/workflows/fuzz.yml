@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 elcafe7
+# SPDX-License-Identifier: MIT
 # Fuzzing: Atheris (libFuzzer for Python) harnesses in fuzz/ (issue #36).
 #   fuzz_argv.py        argv normalizer, help/json detection, search scopes
 #   fuzz_safe_paths.py  path-boundary helpers in lex.py and scripts/safe_paths.py

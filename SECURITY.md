@@ -14,15 +14,17 @@ issue, discussion or pull request:
 Only the maintainer and you can see the report. Please give us a chance to
 fix the problem before you share details publicly.
 
+Two-factor authentication is required for everyone with write or admin access or access to private vulnerability reports; see [Contributing: two-factor authentication](CONTRIBUTING.md#two-factor-authentication).
+
 ## Supported versions
 
-Only the latest 2.6.x release gets security fixes. Fixes ship as a new patch
+Only the latest release gets security fixes. Fixes ship as a new patch
 release, not as changes to old ones.
 
 | Version | Supported |
 |---|---|
-| Latest 2.6.x ([releases](https://github.com/elcafe7/lex/releases/latest)) | Yes |
-| Older 2.6.x and earlier | No. Please upgrade (`lex --update`) |
+| Latest release ([releases](https://github.com/elcafe7/lex/releases/latest)) | Yes |
+| Older releases | No. Please upgrade (`lex update`) |
 
 This covers the Lex CLI in this repository and the `@n8te_/lex-cli` npm
 launcher. Bible texts, lexicons and other bundled data aren't security

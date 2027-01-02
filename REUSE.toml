@@ -1,0 +1,20 @@
+# SPDX-FileCopyrightText: 2026 elcafe7
+# SPDX-License-Identifier: MIT
+version = 1
+
+# Project documentation and metadata. Runtime data and third-party test fixtures
+# remain under their upstream terms; see docs/LICENSING.md.
+[[annotations]]
+path = [
+  "*.md",
+  "docs/**",
+  "fuzz/README.md",
+  "npm/**/*.md",
+  "security/**/*.md",
+  "npm/lex-cli/package.json",
+  "manifest.json",
+  ".github/requirements/*.txt",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = "2026 elcafe7"
+SPDX-License-Identifier = "MIT"
