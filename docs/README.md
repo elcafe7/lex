@@ -27,3 +27,14 @@ New here? Start with **[Get started](get-started.md)**: install in about two min
 - [lex-docs.md](lex-docs.md) and [lex-docs.html](lex-docs.html): all of the pages above in one file (generated).
 
 > These pages are the source for the web docs. After editing one, run `python3 scripts/build_docs.py` to refresh the single-file copies; a test fails if they drift.
+
+## Governance, security, and engineering
+
+- [GOVERNANCE.md](../GOVERNANCE.md): decision-making model, roles, and continuity plan.
+- [CODE_OF_CONDUCT.md](../CODE_OF_CONDUCT.md): community standards and enforcement.
+- [ROADMAP.md](../ROADMAP.md): 2027–2028 roadmap and explicit non-goals.
+- [ARCHITECTURE.md](ARCHITECTURE.md): high-level design, components, and trust boundaries.
+- [SECURITY_ASSURANCE.md](SECURITY_ASSURANCE.md): security requirements, threat model, assurance case, and review history.
+- [CODING_STANDARDS.md](CODING_STANDARDS.md): Python, Node.js, and workflow style guides and automated linters.
+- [TESTING_POLICY.md](TESTING_POLICY.md): formal policy requiring tests for new features and bug fixes.
+- [ACCESSIBILITY_AND_I18N.md](ACCESSIBILITY_AND_I18N.md): terminal accessibility features and Unicode/i18n posture.
